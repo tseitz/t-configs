@@ -36,7 +36,8 @@
   "env" : {
     "CLAUDE_CODE_ATTRIBUTION_HEADER" : "0",
     "CLAUDE_CODE_ENABLE_TELEMETRY" : "0",
-    "CLAUDE_CODE_SCROLL_SPEED" : "5"
+    "CLAUDE_CODE_SCROLL_SPEED" : "5",
+    "PLAYWRIGHT_MCP_ISOLATED" : "true"
   },
   "extraKnownMarketplaces" : {
     "googlechrome" : {
