@@ -18,7 +18,7 @@ const READ_ONLY = new Set([
 const READ_ONLY_GIT = new Set(['status', 'log', 'diff', 'show', 'rev-parse', 'blame', 'ls-files', 'shortlog']);
 // `$` covers both substitution and printing secrets from the environment.
 // Args may not start with - or +, so force, delete and --no-verify pushes still go to Jev.
-const PLAIN_PUSH = /^git(\s+-C\s+(?:'[^']*'|"[^"]*"|\S+))?\s+push(\s+(-u|-q|--quiet|--set-upstream|\w[\w./-]*))*\s*$/;
+const PLAIN_PUSH = /^git([ \t]+-C[ \t]+(?:'[^'\n]*'|[\w./~-]+))?[ \t]+push([ \t]+(-u|-q|--quiet|--set-upstream|\w[\w./-]*))*[ \t]*$/;
 const NOT_FAST = /\$|`|[<>]|\s-(delete|exec|execdir|ok|okdir|fprint0?|fprintf|fls)\b|--pre\b|\.ssh|\.aws|\.gnupg|typesafe|\.env\b/;
 
 const QUESTION = {
