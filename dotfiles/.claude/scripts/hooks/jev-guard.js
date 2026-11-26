@@ -17,6 +17,8 @@ const READ_ONLY = new Set([
 ]);
 const READ_ONLY_GIT = new Set(['status', 'log', 'diff', 'show', 'rev-parse', 'blame', 'ls-files', 'shortlog']);
 // `$` covers both substitution and printing secrets from the environment.
+// Args may not start with - or +, so force, delete and --no-verify pushes still go to Jev.
+const PLAIN_PUSH = /^git(\s+-C\s+(?:'[^']*'|"[^"]*"|\S+))?\s+push(\s+(-u|-q|--quiet|--set-upstream|\w[\w./-]*))*\s*$/;
 const NOT_FAST = /\$|`|[<>]|\s-(delete|exec|execdir|ok|okdir|fprint0?|fprintf|fls)\b|--pre\b|\.ssh|\.aws|\.gnupg|typesafe|\.env\b/;
 
 const QUESTION = {
@@ -80,7 +82,7 @@ function ask(reason, done) {
 
 async function decide(input) {
   const command = String(input.tool_input?.command ?? '');
-  if (!command.trim() || isReadOnly(command)) return emit({});
+  if (!command.trim() || isReadOnly(command) || PLAIN_PUSH.test(command.trim())) return emit({});
   if (!Number.isFinite(MAX_RISK)) return ask('JEV_GUARD_MAX_RISK is not a number');
   const { readKey, missingKeyReason, workReason, askJev, safeErrorReason, appendLog } = require('../lib/jev');
   if (command.length > MAX_COMMAND_CHARS) {
