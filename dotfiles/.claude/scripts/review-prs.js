@@ -792,7 +792,7 @@ function openTab(ctx, s, opts) {
   }
 
   const claudePane = herdr(
-    'pane', 'split', nvimPane, '--direction', 'right', '--ratio', '0.6', '--cwd', s.wt,
+    'pane', 'split', nvimPane, '--direction', 'right', '--ratio', '0.3', '--cwd', s.wt,
     ...env, '--env', 'CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1', '--no-focus',
   ).pane.pane_id;
 
