@@ -54,7 +54,9 @@ closed:** only a positively personal origin goes to the public log.
 ## Open — at the end of planning
 
 Called by `pre-implementation-review` Step 4. Take `start` as the time that skill's Step 0 began
-(the timestamp of the user message that kicked it off), so scouting and planning count.
+(the timestamp of the user message that kicked it off), so scouting and planning count. Record it
+with `date -Iseconds` at Step 0 — never type an offset by hand; a wrong one shifts the window and
+the close measures the wrong turns.
 
 1. Run `fold` on the right log. Look at the last ~10 closed entries of the same `type`. No math — just
    a sanity check on your raw guess.
