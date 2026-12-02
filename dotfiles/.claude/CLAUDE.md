@@ -9,6 +9,19 @@ before running it — even on a branch I own.
 A plain `git push` needs no approval. On personal repos, push after every commit; on work
 repos, push feature branches freely.
 
+**Prefer workflows that never need a force push.** Work repos squash-merge, so branch history
+is thrown away at merge and a rebase buys nothing that survives. What survives is the reviewer's
+place in the review — viewed-file markers, "changes since last review", inline comments — and a
+rewrite breaks it.
+
+- To catch a branch up with its base, **merge the base in** (`git merge origin/<base>`), not
+  rebase. Same for a stacked child when its parent changes or squash-merges.
+- After a squash-merged parent, the merge conflicts only where the child's own changes touch the
+  parent's files. Check the base hasn't changed those files since the fork point; if it hasn't,
+  the child's side is the resolution.
+- Never rewrite a branch once review has started. Force-push only when rewriting is the point
+  (e.g. purging a committed secret — rotate it first), and still ask.
+
 ## Anything that notifies people — ask first
 
 A push is silent; these are not. Get my explicit OK before any of them:
