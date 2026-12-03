@@ -424,7 +424,7 @@ function openTab(plan, opts) {
   const tab = herdr('tab', 'create', '--workspace', process.env.HERDR_WORKSPACE_ID, '--cwd', plan.dir, '--label', plan.key, ...env, '--no-focus');
   const nvimPane = tab.root_pane.pane_id;
   const ignore = ideLockFiles();
-  run('herdr', ['pane', 'run', nvimPane, 'nvim']);
+  run('herdr', ['pane', 'run', nvimPane, 'nvim .']);
   const claudePane = herdr(
     'pane', 'split', nvimPane, '--direction', 'right', '--ratio', '0.3', '--cwd', plan.dir,
     ...env, ...(outside ? ['--env', 'CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1'] : []), '--no-focus',
