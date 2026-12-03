@@ -26,6 +26,10 @@ rejected. Read the plan, honour its rejected findings, and build.
 
 Note the time now — the `time-estimate` entry opened in Step 4 starts here, so scouting counts.
 
+**A `<KEY>-brief.md` from `set-the-table` in `.claude/plans/`? Read it first.** It already
+covers what's upstream and still open, and lists the ticket claims to check — verify those
+against the code rather than re-fetching the ticket.
+
 **Do not skip this to save time, and do not let it become research.** The scout is the
 measuring instrument for every decision below. Answer these from the code, citing `file:line`:
 
