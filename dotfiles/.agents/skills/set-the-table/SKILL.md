@@ -38,6 +38,11 @@ fetch a URL, or change a file goes in the brief as a flag.
 - **Code** — orientation only: a handful of greps and reads to name where the work lands
   (entry points, the module that owns the behaviour). Stop at the first clear landing spot;
   the full scout belongs to `pre-implementation-review`.
+- **Data and logs** — when a claim, the scope's size, or a decision turns on real data or
+  production behaviour, check it: databases through the `db-queries:db-queries` skill (its read-only
+  helper, any environment, prod included), logs through the Coralogix MCP (`coralogix-server`).
+  A few targeted queries, not exploration. Record each in Sources with environment and query,
+  and date every number ("53 rows in prod as of 2026-12-03").
 
 Done when every source is read or recorded missing, and you can say in one sentence what
 changed since the ticket was written — or that nothing did.
@@ -59,11 +64,12 @@ Sections, in this order; drop one only when it has nothing real:
 - **Where it lands** — files and symbols, `file:symbol`, each marked *seen* or *guessed*.
 - **Decisions to make** — each with the options, the evidence for each, and your lean. The
   ticket's own open questions, plus every gap between ticket, PRD, plan, and code.
-- **Claims to verify** — facts the ticket states about the code or data that the scout should
-  check against the base branch.
+- **Claims** — facts the ticket states about the code or data, each marked *holds*,
+  *drifted* (with what's true now), or *unchecked* — the unchecked ones are the scout's to
+  verify against the base branch.
 - **Sources** — every link read, and any source that was missing or unreadable.
 
 ## 3. Hand back
 
-Print the brief's path, **What it is** in two lines, and **Decisions to make** as a numbered
-list. Then stop and wait for Tegan.
+Print the whole brief in your reply, as written — Tegan reads it there, not in the file — with
+the file's path on one line at the end. Then stop and wait for Tegan.
