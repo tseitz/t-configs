@@ -5,7 +5,8 @@
 # Git worktrees only carry TRACKED files, so gitignored local config (env vars,
 # secrets) never comes across, and node_modules is empty. This script fixes both:
 #   1. Copies gitignored env/config files from the MAIN worktree into this one.
-#   2. Installs dependencies with the repo's package manager (via mise if present).
+#   2. Installs dependencies with the repo's package manager (via mise if present). Trusted
+#      runs also `bundle check || bundle install` when there's a Gemfile.
 #
 # Idempotent: only copies files that are missing here, safe to re-run. It replaces
 # the generic `npm install` step in superpowers:using-git-worktrees.
@@ -14,6 +15,7 @@
 #   ~/.claude/scripts/worktree-bootstrap.sh                 # from inside a new worktree
 #   ~/.claude/scripts/worktree-bootstrap.sh --skip-install  # copy env files only
 #   ~/.claude/scripts/worktree-bootstrap.sh --untrusted     # someone else's unread code: no install-time code runs, no mise trust
+#   ~/.claude/scripts/worktree-bootstrap.sh --deps-only     # main clone after a branch switch: mise trust + install only
 #   ~/.claude/scripts/worktree-bootstrap.sh --log <file>    # all output to <file>
 #
 # --untrusted is review-prs.js's whole safety envelope: loosen it and PR code runs at install.
@@ -36,16 +38,23 @@ shopt -s nullglob
 
 skip_install=false
 untrusted=false
+deps_only=false
 log=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-install) skip_install=true ;;
     --untrusted) untrusted=true ;;
+    --deps-only) deps_only=true ;;
     --log) log="${2:?--log needs a path}"; shift ;;
     *) echo "✗ Unknown flag: $1" >&2; exit 2 ;;
   esac
   shift
 done
+
+if [ "$deps_only" = true ] && [ "$untrusted" = true ]; then
+  echo "✗ --deps-only and --untrusted don't combine: --untrusted is for fresh review worktrees only." >&2
+  exit 2
+fi
 
 [ -n "$log" ] && exec >"$log" 2>&1
 
@@ -54,9 +63,9 @@ done
 here="$(git rev-parse --show-toplevel)"
 main="$(git worktree list --porcelain | awk '/^worktree /{print $2; exit}')"
 
-if [ "$here" = "$main" ]; then
+if [ "$here" = "$main" ] && [ "$deps_only" = false ]; then
   echo "✗ This is the main worktree ($main)." >&2
-  echo "  Run this from inside a newly-created worktree." >&2
+  echo "  Run this from inside a newly-created worktree, or pass --deps-only." >&2
   exit 1
 fi
 
@@ -68,22 +77,24 @@ echo
 # Only root-level env-shaped files, only if gitignored in main (so we never
 # shadow a tracked file), only if absent here (never clobber).
 copied=()
-cd "$main"
-for src in .env .env.* .envrc mise.local.toml .mise.local.toml *.local.toml; do
-  [ -f "$src" ] || continue
-  git check-ignore -q "$src" || continue
-  # -L too: cp writes through a dangling symlink the PR committed.
-  { [ -e "$here/$src" ] || [ -L "$here/$src" ]; } && continue
-  cp "$src" "$here/$src"
-  copied+=("$src")
-done
-cd "$here"
+if [ "$deps_only" = false ]; then
+  cd "$main"
+  for src in .env .env.* .envrc mise.local.toml .mise.local.toml *.local.toml; do
+    [ -f "$src" ] || continue
+    git check-ignore -q "$src" || continue
+    # -L too: cp writes through a dangling symlink the PR committed.
+    { [ -e "$here/$src" ] || [ -L "$here/$src" ]; } && continue
+    cp "$src" "$here/$src"
+    copied+=("$src")
+  done
 
-if [ ${#copied[@]} -gt 0 ]; then
-  echo "✓ Copied gitignored env files: ${copied[*]}"
-else
-  echo "• No gitignored env files to copy (already present or none)."
+  if [ ${#copied[@]} -gt 0 ]; then
+    echo "✓ Copied gitignored env files: ${copied[*]}"
+  else
+    echo "• No gitignored env files to copy (already present or none)."
+  fi
 fi
+cd "$here"
 
 # Paranoid mise trusts nothing in a new worktree, then refuses one file per command.
 # Copied local configs are mine, so they're trusted even for --untrusted.
@@ -113,26 +124,26 @@ echo
 # ── 1b. Gems kept inside the main clone (BUNDLE_PATH: vendor/bundle) ────────
 # Cloned copy-on-write, not pointed at: near-free on APFS, no bundle install (which would run
 # the Gemfile), and nothing done here can reach the main clone's gems.
-if [ -f "$main/.bundle/config" ] && git -C "$main" check-ignore -q .bundle/config \
+if [ "$deps_only" = false ] && [ -f "$main/.bundle/config" ] && git -C "$main" check-ignore -q .bundle/config \
   && ! { [ -e "$here/.bundle" ] || [ -L "$here/.bundle" ]; }; then
   mkdir -p "$here/.bundle"
   cp "$main/.bundle/config" "$here/.bundle/config"
   echo "✓ Copied .bundle/config"
 fi
-if grep -qE '^BUNDLE_PATH: "?vendor/bundle"?$' "$here/.bundle/config" 2>/dev/null && [ -d "$main/vendor/bundle" ] \
+if [ "$deps_only" = false ] && grep -qE '^BUNDLE_PATH: "?vendor/bundle"?$' "$here/.bundle/config" 2>/dev/null && [ -d "$main/vendor/bundle" ] \
   && ! { [ -e "$here/vendor/bundle" ] || [ -L "$here/vendor/bundle" ] || [ -L "$here/vendor" ]; }; then
   mkdir -p "$here/vendor"
   if cp -cR "$main/vendor/bundle" "$here/vendor/bundle" 2>/dev/null; then
     echo "✓ Cloned vendor/bundle from the main worktree"
   else
     rm -rf "$here/vendor/bundle"
-    echo "• Couldn't clone vendor/bundle (cp -c needs APFS) — run bundle install yourself."
+    echo "• Couldn't clone vendor/bundle (cp -c needs APFS) — $([ "$untrusted" = true ] && echo 'run bundle install yourself once the code is read' || echo 'bundle install runs below unless --skip-install')."
   fi
 fi
 
 # ── 1c. Rails asset build output (app/assets/builds) ────────────────────────
 # Gitignored, so a new worktree has none and anything that reads it (mailer specs) fails.
-if [ -d "$main/app/assets/builds" ] \
+if [ "$deps_only" = false ] && [ -d "$main/app/assets/builds" ] \
   && ! { [ -L "$here/app" ] || [ -L "$here/app/assets" ] || [ -L "$here/app/assets/builds" ]; }; then
   built=()
   for f in "$main"/app/assets/builds/*; do
@@ -154,7 +165,8 @@ if [ "$skip_install" = true ]; then
   exit 0
 fi
 
-if [ "$untrusted" = true ]; then
+# Every worktree run, trusted too: review worktrees share this parent dir.
+if [ "$deps_only" = false ]; then
   # pnpm and yarn read config from every parent dir, and sandboxed code can write
   # ~/Code/worktrees. $HOME's own files are mine and read as user config anyway.
   dir="$(dirname "$here")"
@@ -167,7 +179,9 @@ if [ "$untrusted" = true ]; then
     done
     dir="$(dirname "$dir")"
   done
+fi
 
+if [ "$untrusted" = true ]; then
   # Else the PR picks what runs: .corepack.env can point yarn at any URL, mise auto-installs
   # from the PR's mise.lock, pnpm 10 switches itself to the version packageManager names.
   # The rest back up the per-manager flags below.
@@ -180,13 +194,17 @@ fi
 # is used (Homebrew pnpm / system ruby fail in these repos). CI=true keeps pnpm
 # non-interactive (it otherwise prompts before resetting an inconsistent store).
 # exec, so a caller's timeout signal reaches the package manager, not just this shell.
-run() {
-  if [ -f mise.toml ] || [ -f .mise.toml ] || [ -f mise.local.toml ] || [ -f .mise.local.toml ]; then
-    CI=true exec mise exec -- "$@"
-  else
-    CI=true exec "$@"
-  fi
-}
+via=()
+if [ -f mise.toml ] || [ -f .mise.toml ] || [ -f mise.local.toml ] || [ -f .mise.local.toml ]; then
+  via=(mise exec --)
+fi
+run() { CI=true exec ${via[@]+"${via[@]}"} "$@"; }
+
+if [ "$untrusted" = false ] && [ -f Gemfile ]; then
+  echo "Checking gems with bundler…"
+  ${via[@]+"${via[@]}"} bundle check || ${via[@]+"${via[@]}"} bundle install
+  echo
+fi
 
 # From packageManager, not `yarn --version`: running yarn is what corepack hijacks.
 yarn_is_classic() {
