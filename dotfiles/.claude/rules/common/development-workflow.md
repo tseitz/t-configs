@@ -269,18 +269,30 @@ still applies on work repos.
 
 ### If I approve a worktree
 
-Location is always `~/code/worktrees/<repo-name>/<branch-name>` — never improvised, never asked
-about. **Central, deliberately not inside the repo.** A worktree nested under the repo root is a
-second full copy of the source that file explorers list and that any linter run without an
-explicit path walks.
+**The standard is the location, not a tool.** Always `~/code/worktrees/<repo-name>/<branch-slug>`
+(slug: lowercased, `/` → `-`) — never improvised, never asked about. **Central, deliberately not
+inside the repo.** A worktree nested under the repo root is a second full copy of the source that
+file explorers list and that any linter run without an explicit path walks. That rules out
+Claude Code's own worktrees (`claude --worktree`, `EnterWorktree`, `isolation: 'worktree'`),
+which nest under `.claude/worktrees/` in the repo — never use them for my work.
+
+Any tool that puts it there is fine, because the result is one plain git worktree: `herdr
+worktree list` is `git worktree list`, and `herdr worktree open` adopts one made any way. The
+tool only decides the layout:
+
+| Wanted | Use |
+|---|---|
+| A ticket, as a tab in the current workspace | `~/.claude/scripts/pickup-ticket.js` (alias `pickup`) |
+| PR reviews, a tab each in `presentation-review` | `~/.claude/scripts/review-prs.js` (`/review-assigned-prs`) |
+| Ad hoc, its own workspace | `herdr worktree create` (below) |
 
 Then run `~/.claude/scripts/worktree-bootstrap.sh` from inside it. **Read that script's header
 first**: it carries why tracked-files-only breaks local config, and what an rspack dev server's
 EMFILE really means. Both of these override the skill's own directory-selection and `npm install`
 steps.
 
-**Inside Herdr (`HERDR_ENV=1`), let it own the worktree** — its model is one worktree, one
-workspace, so each gets its own panes, editor and agent:
+**Ad hoc inside Herdr (`HERDR_ENV=1`)** — its model is one worktree, one workspace, so each gets
+its own panes, editor and agent:
 
 ```bash
 herdr worktree create --cwd <repo> --branch <name> [--base <ref>]   # new worktree; the branch may already exist
@@ -296,10 +308,10 @@ with `not_git_worktree` when that isn't the repo. No `--path` needed: `[worktree
 it cannot be made repo-relative, which is why the convention above is central rather than
 in-repo.
 
-**Exception — PR reviews.** `~/code/worktrees/<repo>/pr-<n>` belongs to
-`~/.claude/scripts/review-prs.js` (`/review-assigned-prs`): detached worktrees, one *tab* each in
-the `presentation-review` workspace — a shape `herdr worktree` can't produce. `herdr worktree
-list/remove` doesn't see them; clean up with `review-prs --prune`.
+**The script-made ones are tabs, not workspaces**, so `herdr worktree remove` (which takes a
+workspace id) can't clean them up. `~/code/worktrees/<repo>/pr-<n>` belongs to review-prs: clean
+up with `review-prs --prune`. A pickup worktree is never auto-pruned: `git worktree remove` it
+once the branch merges.
 
 **One editor per worktree.** Don't `cd` between worktrees inside one long-lived nvim: LSP
 clients stay rooted at the directory they attached to, and claudecode.nvim's lock file
