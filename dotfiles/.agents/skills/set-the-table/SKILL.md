@@ -71,5 +71,12 @@ Sections, in this order; drop one only when it has nothing real:
 
 ## 3. Hand back
 
-Print the whole brief in your reply, as written — Tegan reads it there, not in the file — with
-the file's path on one line at the end. Then stop and wait for Tegan.
+Reply with the highlights, not the brief — Tegan opens the file to go deeper. Short enough to
+read in under a minute:
+
+- what it is, in one line
+- what changed since it was written, if anything did
+- any claim marked *drifted*, with what's true now
+- each decision to make, in one line with your lean
+
+Then the brief's path on its own line, and stop and wait for Tegan.
