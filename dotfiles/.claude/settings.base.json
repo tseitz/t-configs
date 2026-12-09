@@ -139,6 +139,11 @@
             "command" : "~/.claude/scripts/hooks/jev-guard.js",
             "timeout" : 20,
             "type" : "command"
+          },
+          {
+            "command" : "~/.claude/scripts/hooks/zsh-trap-guard.js",
+            "timeout" : 5,
+            "type" : "command"
           }
         ],
         "matcher" : "Bash"
