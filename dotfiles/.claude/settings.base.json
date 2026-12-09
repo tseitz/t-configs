@@ -219,6 +219,15 @@
             "type" : "command"
           }
         ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "~/.claude/scripts/hooks/herdr-title-sync.js",
+            "timeout" : 10,
+            "type" : "command"
+          }
+        ]
       }
     ],
     "Stop" : [
@@ -301,6 +310,15 @@
         "hooks" : [
           {
             "command" : "input=$(cat); echo \"$input\" | jq -e '.prompt | test(\"^\\\\s*\/extra-usage\\\\s*$\")' > \/dev\/null 2>&1 && echo '{\"continue\": false, \"stopReason\": \"Blocked \/extra-usage — run it intentionally from settings if needed.\"}' || true",
+            "type" : "command"
+          }
+        ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "~/.claude/scripts/hooks/herdr-title-sync.js",
+            "timeout" : 10,
             "type" : "command"
           }
         ]

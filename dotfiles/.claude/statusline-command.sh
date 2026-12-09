@@ -7,6 +7,17 @@ used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 total_in=$(echo "$input" | jq -r '.context_window.total_input_tokens // empty')
 total_out=$(echo "$input" | jq -r '.context_window.total_output_tokens // empty')
 
+if [ -n "$HERDR_ENV" ]; then
+  session_id=$(echo "$input" | jq -r '.session_id // empty' | tr -cd 'A-Za-z0-9-')
+  session_name=$(echo "$input" | jq -r '.session_name // empty')
+  sync_dir="$HOME/.claude/herdr-title-sync"
+  seen="$sync_dir/$session_id.seen"
+  if [ -n "$session_id" ] && [ -n "$session_name" ] && [ "$(cat "$seen" 2>/dev/null)" != "$session_name" ]; then
+    mkdir -p "$sync_dir" && printf '%s' "$session_name" > "$seen"
+    (node "$HOME/.claude/scripts/hooks/herdr-title-sync.js" --statusline <<<"$input" >/dev/null 2>>"$sync_dir/error.log" &)
+  fi
+fi
+
 # Shorten home directory to ~
 home="$HOME"
 short_cwd="${cwd/#$home/\~}"
