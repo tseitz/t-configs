@@ -8,7 +8,7 @@ name = "catppuccin"
 auto_switch = false
 
 [worktrees]
-directory = "~/code/worktrees"
+directory = "~/Code/worktrees"
 
 [keys]
 next_tab = ""

@@ -272,7 +272,7 @@ still applies on work repos.
 
 ### If I approve a worktree
 
-**The standard is the location, not a tool.** Always `~/code/worktrees/<repo-name>/<branch-slug>`
+**The standard is the location, not a tool.** Always `~/Code/worktrees/<repo-name>/<branch-slug>`
 (slug: lowercased, `/` → `-`) — never improvised, never asked about. **Central, deliberately not
 inside the repo.** A worktree nested under the repo root is a second full copy of the source that
 file explorers list and that any linter run without an explicit path walks. That rules out
@@ -307,13 +307,13 @@ herdr worktree remove --workspace <id>
 
 Always pass `--cwd`: without it Herdr resolves the repo from the *active workspace*, and fails
 with `not_git_worktree` when that isn't the repo. No `--path` needed: `[worktrees] directory` in
-`~/.config/herdr/config.toml` is set to `~/code/worktrees` and Herdr appends
+`~/.config/herdr/config.toml` is set to `~/Code/worktrees` and Herdr appends
 `<repo-name>/<branch>` itself, slugified (`chore/MF-1` → `chore-mf-1`). Note that key is a single global base resolved against `$HOME` —
 it cannot be made repo-relative, which is why the convention above is central rather than
 in-repo.
 
 **The script-made ones are tabs, not workspaces**, so `herdr worktree remove` (which takes a
-workspace id) can't clean them up. `~/code/worktrees/<repo>/pr-<n>` belongs to review-prs: clean
+workspace id) can't clean them up. `~/Code/worktrees/<repo>/pr-<n>` belongs to review-prs: clean
 up with `review-prs --prune`. A pickup worktree is never auto-pruned: `git worktree remove` it
 once the branch merges. A receive-reviews worktree is removed once its PR closes, if it is clean
 and has nothing unpushed.

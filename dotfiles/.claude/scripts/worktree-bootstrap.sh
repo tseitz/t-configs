@@ -23,7 +23,7 @@
 # CREATING the worktree (worktrees need explicit approval first, except ones my scripts make —
 # see rules/common/development-workflow.md):
 #
-#   Location is always ~/code/worktrees/<repo-name>/<branch-name> — central, not inside
+#   Location is always ~/Code/worktrees/<repo-name>/<branch-name> — central, not inside
 #   the repo. Do not improvise one from `git worktree list`, from external tooling
 #   paths, or from the skill's ~/.config/superpowers fallback.
 #

@@ -80,7 +80,7 @@ function canonical(p) {
   return path.join(fs.realpathSync.native(head), ...tail);
 }
 
-const ROOT = canonical(path.join(HOME, 'code', 'worktrees'));
+const ROOT = canonical(path.join(HOME, 'Code', 'worktrees'));
 
 function within(p, dir) {
   return p === dir || p.startsWith(dir + '/');

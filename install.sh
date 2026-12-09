@@ -571,6 +571,17 @@ step_symlinks() {
     warn "work root mismatch: .zshrc says ~/$work_root, .gitconfig's includeIf does not — work commits or the prompt will be wrong"
   fi
 
+  # macOS resolves ~/code to ~/Code, so a second spelling gives one directory two path
+  # strings and tools load modules twice. `[ -d ~/Code ]` passes either way; ls shows the real case.
+  if ls "$HOME" | grep -qx Code; then
+    success "~/Code is spelled Code"
+  else
+    warn "no ~/Code with that exact case — scripts and docs assume it; run scripts/rename-code-dir.sh"
+  fi
+  if git -C "$REPO_DIR" grep -qIE '(~|\$HOME|\$\{HOME\})/code/'; then
+    warn "t-configs spells the code dir lowercase — use ~/Code/ in: $(git -C "$REPO_DIR" grep -lIE '(~|\$HOME|\$\{HOME\})/code/' | paste -sd ' ' -)"
+  fi
+
   ensure_dir "$HOME/.config"
   # Omarchy seeds starship.toml from /etc/skel once and never rewrites it (its
   # upgrade path is hash-gated, so a symlink is skipped), unlike the nvim config

@@ -2,7 +2,7 @@
 /**
  * Stages every PR I'm personally asked to review as a tab in the herdr
  * workspace "presentation-review", labelled "<repo>#<n> <JIRA-KEY>": a detached
- * worktree at ~/code/worktrees/<repo>/pr-<n> with env files copied and deps
+ * worktree at ~/Code/worktrees/<repo>/pr-<n> with env files copied and deps
  * installed scripts-off (worktree-bootstrap.sh --untrusted), nvim in Diffview on
  * the left, and Claude on the right, connected to that nvim via --ide and running
  * team-pr-review. A new tab's model comes from a Haiku pass applying the
@@ -25,7 +25,7 @@
  *               local changes included
  *
  * Must run inside herdr, and outside the Claude Code sandbox (herdr socket,
- * ~/code/worktrees, gh keychain).
+ * ~/Code/worktrees, gh keychain).
  */
 
 const crypto = require('crypto');

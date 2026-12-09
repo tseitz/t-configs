@@ -35,7 +35,7 @@ Drafting the text for me to send is always fine.
 
 ## Friction log
 
-Maintain `~/code/friction.md`, one global log shared by all my Claude sessions, of anything
+Maintain `~/Code/friction.md`, one global log shared by all my Claude sessions, of anything
 that cost real time: a tool that failed mysteriously, a workaround, a wrong turn from a stale
 doc. When you lose time to one mid-session, append one line: `date · symptom · fix · project`.
 Check this file first when tooling fails in a way that looks environmental. Append only what

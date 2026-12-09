@@ -13,7 +13,7 @@ is idempotent, so re-running only fills gaps and moves updated PRs forward.
 ```
 
 Run it with `dangerouslyDisableSandbox: true` and `timeout: 600000`. It needs the herdr socket,
-writes under `~/code/worktrees`, and reads gh's keychain token — none of which the sandbox allows —
+writes under `~/Code/worktrees`, and reads gh's keychain token — none of which the sandbox allows —
 and each new tab can take ~40s to come up.
 
 - **No arguments** → only PRs where I'm a requested reviewer **by name**. Team-wide requests are

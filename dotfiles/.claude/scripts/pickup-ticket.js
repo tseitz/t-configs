@@ -13,7 +13,7 @@
  *   --repo <name>          skip component matching
  *   --branch <name>        use this branch (skips the multi-match prompt)
  *   --trust-branch         build on commits by others without asking (their install scripts run)
- *   --where clone|worktree switch the main clone, or add a worktree under ~/code/worktrees
+ *   --where clone|worktree switch the main clone, or add a worktree under ~/Code/worktrees
  *   --on-dirty stash|wip|drop|worktree|abort
  *   --confirm-drop <KEY>   required with --on-dirty drop off a TTY
  *   --start | --no-start   move a not-started ticket to In Development and assign it to me
