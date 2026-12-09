@@ -266,8 +266,7 @@ function bootstrap(dir, untrusted) {
 
 function startAndPrompt({ pane, dir, n, label, agent, outside, ide, notes }) {
   const { pane: claudePane, ready, ide: ideSeen } = addClaudeSplit({
-    pane, dir, agent, outside, ide,
-    args: ['--ide', '--permission-mode', 'default', '-n', label, '--settings', claudeSettings(dir)],
+    pane, dir, agent, outside, ide, args: ['--ide', '-n', label, '--settings', claudeSettings(dir)],
   });
   if (!ideSeen) notes.push('nvim IDE server not seen — run /ide in the Claude pane');
   if (!ready) {
