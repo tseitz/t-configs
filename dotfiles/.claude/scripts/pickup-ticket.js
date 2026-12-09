@@ -24,17 +24,18 @@
  */
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const readline = require('readline/promises');
-const { execFileSync, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const {
-  run, tryRun, runJson, herdr, canonical, within, ideLockFiles, waitForIdeLock, startAgent, ROOT,
+  run, tryRun, runJson, herdr, canonical, within,
 } = require('./lib/herdr');
+const {
+  git, tryGit, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits,
+} = require('./lib/git');
+const { createTab, addClaudeSplit, promptAgent } = require('./lib/agent-tab');
+const { PRESENTATION, REPOS_JSON } = require('./lib/roster');
 
-const HOME = os.homedir();
-const PRESENTATION = path.join(HOME, 'Code', 'presentation');
-const REPOS_JSON = path.join(PRESENTATION, 'repos.json');
 const BOOTSTRAP = path.join(__dirname, 'worktree-bootstrap.sh');
 const START_STATUS = 'In Development';
 const STOPWORDS = new Set([
@@ -114,49 +115,12 @@ function ticketBranches(refs, key) {
   return [...found.values()];
 }
 
-function worktreePath(repo, branch) {
-  return path.join(ROOT, repo, branch.toLowerCase().replace(/\//g, '-'));
-}
-
-function git(dir, ...args) {
-  return run('git', ['-C', dir, ...args]);
-}
-
-function tryGit(dir, ...args) {
-  return tryRun('git', ['-C', dir, ...args]);
-}
-
 function shq(value) {
   return /^[A-Za-z0-9._/@:=+-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-function foreignAuthors(dir, range) {
-  const me = tryGit(dir, 'config', 'user.email');
-  const authors = new Set(git(dir, 'log', '--format=%an <%ae>', range).split('\n').filter(Boolean));
-  return [...authors].filter(a => !me.ok || !a.endsWith(`<${me.out}>`));
-}
-
-function currentBranch(dir) {
-  const r = tryGit(dir, 'symbolic-ref', '--short', '-q', 'HEAD');
-  return r.ok && r.out ? r.out : null;
-}
-
 function inProgressOp(dir) {
   return IN_PROGRESS_OPS.find(p => fs.existsSync(path.resolve(dir, git(dir, 'rev-parse', '--git-path', p))));
-}
-
-function dirtyLines(dir) {
-  return execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' }).split('\n').filter(Boolean);
-}
-
-function worktreeBranches(clone) {
-  const list = [];
-  let current = null;
-  for (const line of git(clone, 'worktree', 'list', '--porcelain').split('\n')) {
-    if (line.startsWith('worktree ')) list.push(current = { path: line.slice('worktree '.length), branch: null });
-    else if (line.startsWith('branch refs/heads/') && current) current.branch = line.slice('branch refs/heads/'.length);
-  }
-  return list;
 }
 
 function aheadBehind(dir, branch) {
@@ -329,7 +293,7 @@ async function vetIncoming(plan, opts, ask) {
   const range = !branch.local && branch.remote ? `origin/${base}..origin/${branch.name}`
     : branch.ff ? `${branch.name}..origin/${branch.name}` : null;
   if (!range || opts.trustBranch) return;
-  const others = foreignAuthors(clone, range);
+  const others = foreignCommits(clone, range);
   if (!others.length) return;
   const shown = others.slice(0, 3).join(', ') + (others.length > 3 ? ` and ${others.length - 3} more` : '');
   const ok = await ask.confirm(`origin/${branch.name} brings commits by ${shown}. Its mise config, Gemfile and install scripts will run as you. Continue?`, '--trust-branch');
@@ -420,24 +384,18 @@ function startJira(plan) {
 
 function openTab(plan, opts) {
   const outside = !within(canonical(plan.dir), canonical(PRESENTATION));
-  const env = outside ? ['--env', 'T_WORK_FORCE=1'] : [];
-  const tab = herdr('tab', 'create', '--workspace', process.env.HERDR_WORKSPACE_ID, '--cwd', plan.dir, '--label', plan.key, ...env, '--no-focus');
-  const nvimPane = tab.root_pane.pane_id;
-  const ignore = ideLockFiles();
-  run('herdr', ['pane', 'run', nvimPane, 'nvim .']);
-  const claudePane = herdr(
-    'pane', 'split', nvimPane, '--direction', 'right', '--ratio', '0.3', '--cwd', plan.dir,
-    ...env, ...(outside ? ['--env', 'CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1'] : []), '--no-focus',
-  ).pane.pane_id;
-
-  const result = { tabId: tab.root_pane.tab_id, ide: waitForIdeLock(plan.dir, 20000, { exact: true, ignore }), claude: null };
+  const tab = createTab({ workspaceId: process.env.HERDR_WORKSPACE_ID, dir: plan.dir, label: plan.key, outside });
   const name = agentName(plan.key);
-  // --add-dir takes several values, so it stays last.
-  const ready = startAgent(name, claudePane, ['--ide', '-n', plan.key, ...(outside ? ['--add-dir', PRESENTATION] : [])]);
-  if (!ready) result.claude = 'started but not ready — check its pane (a trust dialog?)';
+  const claude = addClaudeSplit({
+    pane: tab.nvimPane, dir: plan.dir, agent: name, args: ['--ide', '-n', plan.key], outside, ratio: 0.3,
+    ide: { exact: true, ignore: tab.ideIgnore },
+  });
+
+  const result = { tabId: tab.tabId, ide: claude.ide, claude: null };
+  if (!claude.ready) result.claude = 'started but not ready — check its pane (a trust dialog?)';
   else if (!opts.brief) result.claude = 'idle (--no-brief)';
   else {
-    const prompted = tryRun('herdr', ['agent', 'prompt', name, `/set-the-table ${plan.key}`, '--wait', '--until', 'working', '--timeout', '15000']);
+    const prompted = promptAgent(name, `/set-the-table ${plan.key}`);
     result.claude = prompted.ok ? '/set-the-table running' : `/set-the-table not confirmed started: ${prompted.err}`;
   }
   run('herdr', ['tab', 'focus', result.tabId]);

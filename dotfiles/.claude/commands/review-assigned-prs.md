@@ -20,6 +20,11 @@ and each new tab can take ~40s to come up.
   counted, not staged.
 - **PR arguments** → stage exactly those, e.g. a team-requested PR I'm picking up.
 - **Not inside herdr** → the script exits non-zero. Say so; don't try to set the tabs up another way.
+- **Exit 3 / "another run in progress"** → a scheduled run holds the lock. Say so and suggest
+  retrying in a minute.
+
+On work machines it also runs every 30 min with `--prune` via the LaunchAgent
+`dev.tseitz.review-prs` (log: `~/Library/Logs/review-prs.log`).
 
 Relay the report as-is, then call out anything that needs me: `failed`/`kept`/`skipped` lines, and
 notes saying Claude wasn't started, mise config was ignored, or `deps:` weren't installed. Those
@@ -34,5 +39,6 @@ Otherwise that code would run as me before I've read it. Installs that do run ar
 (`worktree-bootstrap.sh --untrusted`), once per PR head. The review Claude runs unsandboxed, in
 my default permission mode (auto), which prompts before riskier commands.
 
-Leave cleanup to `--prune`, which only removes worktrees and tabs of **closed or merged** PRs.
+Leave cleanup to `--prune`, which only removes worktrees and tabs of **closed or merged** PRs,
+and keeps any tab where Claude is still working.
 Submitting a review drops me from the requested list, so "no longer requested" doesn't mean done.

@@ -103,5 +103,10 @@ syncs before editing anything under `~/.claude/`:
     `.claude/settings.local.json`. Covering work would mean the same declaration copied into
     13 repo roots, most of them team-visible. One `settings.work.json` on the machine axis is
     strictly better, and installing a plugin is "what this machine has" anyway.
+- **Work machines get LaunchAgents** from `install.sh` step 12: `dev.tseitz.review-prs` (every
+  30 min) and `dev.tseitz.receive-reviews` (every 10 min), each running its script through
+  `scripts/launchd-run.sh`, logging to `~/Library/Logs/<job>.log`. Their health (not loaded,
+  failed last exit, no success in 2× interval) shows in `./install.sh --check`, so at session
+  start. Run `receive-reviews.js --baseline` once per machine before the first run.
 - When in doubt about whether something syncs, check if the target is a symlink
   (`ls -l`) before editing.

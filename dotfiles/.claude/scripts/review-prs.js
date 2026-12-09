@@ -35,11 +35,13 @@ const path = require('path');
 const {
   run, tryRun, runJson, errorText, herdr, herdrSocket, canonical, within, waitForIdeLock, startAgent, ROOT,
 } = require('./lib/herdr');
+const {
+  loadRoster, resolveClone, trunkOf, jiraKey, changedFiles, CLAUDE_CONFIG, PRESENTATION,
+} = require('./lib/roster');
+const { createTab, promptAgent } = require('./lib/agent-tab');
+const { withLock } = require('./lib/lock');
 
 const HOME = os.homedir();
-const PRESENTATION = path.join(HOME, 'Code', 'presentation');
-const REPOS_JSON = path.join(PRESENTATION, 'repos.json');
-const OTHER_CLONES = { 'alight-analytics/gaia': path.join(HOME, 'Code', 'gaia') };
 const WORKSPACE_LABEL = 'presentation-review';
 const REVIEW_PROMPT = '/team-pr-review:team-pr-review';
 const HEAVY_MIN = { lines: 400, files: 20 };
@@ -83,7 +85,6 @@ const MISE_CONFIG = /(^|\/)(\.?mise(\.local)?\.toml|\.config\/mise(\.local)?\.to
 // Paranoid mode wants trust for these too; a version can be `path:<dir>`, running whatever is there.
 const MISE_VERSION_FILE = /(^|\/)(\.tool-versions|\.ruby-version|Gemfile)$/i;
 const MISE_SENSITIVE = [MISE_CONFIG, /(^|\/)\.env[^/]*$/i, /(^|\/)\.?mise(\.local)?\.lock$/i];
-const CLAUDE_CONFIG = [/(^|\/)\.claude(\/|$)/i, /(^|\/)\.mcp\.json$/i, /(^|\/)CLAUDE(\.local)?\.md$/i];
 // Each lets a PR choose what an install runs or where it fetches from; any change skips the install.
 const PM_CONFIG = [
   /(^|\/)\.npmrc$/i, /(^|\/)\.yarnrc(\.yml)?$/i, /(^|\/)\.yarn\//i, /(^|\/)\.pnpmfile\.[cm]?js$/i,
@@ -128,10 +129,6 @@ function parseArgs(argv) {
   return opts;
 }
 
-function loadRoster() {
-  return JSON.parse(fs.readFileSync(REPOS_JSON, 'utf8')).repos;
-}
-
 function parseTarget(target, roster) {
   let m = target.match(/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/) || target.match(/^([^/#\s]+)\/([^/#\s]+)#(\d+)$/);
   if (m) return { owner: m[1], repo: m[2], number: Number(m[3]) };
@@ -168,13 +165,6 @@ function findRequested() {
     prs.push({ owner, repo, number: hit.number, waitingSince });
   }
   return { prs, teamOnly };
-}
-
-function resolveClone(pr, roster) {
-  const other = OTHER_CLONES[`${pr.owner}/${pr.repo}`];
-  if (other) return { clone: other, work: false };
-  const entry = roster.find(r => r.name === pr.repo && r.org === pr.owner);
-  return entry ? { clone: path.join(PRESENTATION, entry.name), work: true } : null;
 }
 
 function registeredWorktrees(clone) {
@@ -234,21 +224,6 @@ function agentName(repo, number) {
 
 function matchesAny(file, patterns) {
   return patterns.some(re => re.test(file));
-}
-
-// -z: without it git quotes non-ASCII paths (".claude/\303\251.json"), which slips past ^ in the gates.
-// Symlinks are returned too: one can point a harmless-looking path (.claude, mise.toml) at a
-// file the name gates never see.
-function changedFiles(wt, gateBase) {
-  const fields = run('git', ['-C', wt, 'diff', '--raw', '-z', '--no-renames', gateBase, 'HEAD']).split('\0');
-  const files = [];
-  const symlinks = [];
-  for (let i = 0; i + 1 < fields.length; i += 2) {
-    const [, newMode] = fields[i].split(' ');
-    files.push(fields[i + 1]);
-    if (newMode === '120000') symlinks.push(fields[i + 1]);
-  }
-  return { files, symlinks };
 }
 
 function diffSize(wt, base) {
@@ -644,20 +619,6 @@ function bootstrapWorktree(s, ctx, tabId, gateBase, files, symlinks) {
   if (dirty) s.notes.push(`bootstrap left changes: ${dirty.split('\n').map(l => l.slice(3)).join(', ')}`);
 }
 
-// Title scope first ("feat(MF-6830): …"). Branch fallback wants 2+ digits so "utf-8" isn't a ticket.
-function jiraKey(title, branch) {
-  const inTitle = title.match(/^\w+\(([A-Z][A-Z0-9]+-\d+)\)/) || title.match(/^\[?([A-Z][A-Z0-9]+-\d+)\b/);
-  if (inTitle) return inTitle[1];
-  const inBranch = branch.match(/(?:^|[/_-])([a-z][a-z0-9]+-\d{2,})(?=$|[/_-])/i);
-  return inBranch ? inBranch[1].toUpperCase() : null;
-}
-
-function trunkOf(pr, roster) {
-  const entry = roster.find(r => r.name === pr.repo && r.org === pr.owner);
-  if (entry && entry.baseBranch) return entry.baseBranch;
-  return run('gh', ['repo', 'view', `${pr.owner}/${pr.repo}`, '--json', 'defaultBranchRef', '--jq', '.defaultBranchRef.name']);
-}
-
 function reviewSettings(s) {
   const file = path.join(run('git', ['-C', s.wt, 'rev-parse', '--absolute-git-dir']), 'review-settings.json');
   // A new worktree path re-asks to approve .mcp.json servers, and that dialog eats the review prompt.
@@ -670,9 +631,9 @@ function reviewSettings(s) {
 function openTab(ctx, s, opts) {
   const workspaceId = ensureWorkspace(ctx);
   const env = [...PANE_ENV, ...(s.work ? ['--env', 'T_WORK_FORCE=1'] : [])];
-  const tab = herdr('tab', 'create', '--workspace', workspaceId, '--cwd', s.wt, '--label', s.label, ...env, '--no-focus');
-  const nvimPane = tab.root_pane.pane_id;
-  run('herdr', ['pane', 'run', nvimPane, `nvim '+DiffviewOpen ${s.mergeBase}'`]);
+  const { nvimPane } = createTab({
+    workspaceId, dir: s.wt, label: s.label, outside: s.work, env: PANE_ENV, nvim: `nvim '+DiffviewOpen ${s.mergeBase}'`,
+  });
   const settings = reviewSettings(s);
 
   if (s.claudeFiles.length) {
@@ -699,7 +660,7 @@ function openTab(ctx, s, opts) {
   }
 
   if (opts.review) {
-    const started = tryRun('herdr', ['agent', 'prompt', name, REVIEW_PROMPT, '--wait', '--until', 'working', '--timeout', '15000']);
+    const started = promptAgent(name, REVIEW_PROMPT);
     s.notes.push(started.ok ? 'team-pr-review running' : `team-pr-review not confirmed started: ${started.err}`);
   }
 }
@@ -817,8 +778,16 @@ function prune(ctx, dryRun) {
         if (state === 'OPEN') continue;
         const clone = path.dirname(run('git', ['-C', wt, 'rev-parse', '--path-format=absolute', '--git-common-dir']));
         const dirty = isDirty(wt);
+        const tabId = findTab(ctx, wt, label);
+        if ((tabId && tabIsWorking(ctx, tabId)) || ctx.panes.some(p => p.agent_status === 'working' && [p.cwd, p.foreground_cwd].some(c => c && within(c, wt)))) {
+          results.push({ label, status: 'kept', why: `PR ${state.toLowerCase()}, but Claude is working there — not pruned` });
+          continue;
+        }
+        if (dirty && process.env.LAUNCHD_JOB) {
+          results.push({ label, status: 'kept', why: `PR ${state.toLowerCase()}, but the worktree has local changes — prune it by hand` });
+          continue;
+        }
         if (!dryRun) {
-          const tabId = findTab(ctx, wt, label);
           if (tabId) run('herdr', ['tab', 'close', tabId]);
           run('git', ['-C', clone, 'worktree', 'remove', '--force', wt]);
         }
@@ -871,11 +840,13 @@ async function main() {
   const roster = loadRoster();
   const ctx = loadHerdr(opts.dryRun);
   let failed = 0;
+  const changed = [];
 
   if (opts.prune) {
     const pruned = prune(ctx, opts.dryRun);
     console.log(pruned.length ? 'Prune:' : 'Prune: nothing to prune');
     pruned.forEach(printLine);
+    changed.push(...pruned.filter(r => r.status === 'pruned'));
     if (!opts.dryRun && pruned.some(r => r.status === 'pruned')) Object.assign(ctx, loadHerdr(opts.dryRun));
   }
 
@@ -897,6 +868,7 @@ async function main() {
       result = { label: labelOf(pr), status: 'failed', why: err.message.split('\n')[0] };
     }
     printLine(result);
+    if (['created', 'updated'].includes(result.status)) changed.push(result);
   }
 
   if (!opts.targets.length) {
@@ -909,11 +881,23 @@ async function main() {
       printLine({ status: 'failed', label: 'tabs', why: err.message.split('\n')[0] });
     }
   }
+  if (changed.length && !opts.dryRun) notifyChanges(changed);
   process.exitCode = failed ? 1 : 0;
 }
 
+function notifyChanges(results) {
+  const by = status => results.filter(r => r.status === status).map(r => printable(r.label));
+  const body = ['created', 'updated', 'pruned']
+    .map(status => [status, by(status)])
+    .filter(([, labels]) => labels.length)
+    .map(([status, labels]) => `${status}: ${labels.join(', ')}`)
+    .join(' · ');
+  const r = tryRun('herdr', ['notification', 'show', 'Review tabs', '--body', printable(body)]);
+  if (!r.ok) console.log(`  notification failed: ${printable(r.err)}`);
+}
+
 if (require.main === module) {
-  main().catch(err => {
+  withLock('review-prs', main).catch(err => {
     console.error(`review-prs: ${err.message}`);
     process.exit(1);
   });

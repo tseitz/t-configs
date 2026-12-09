@@ -248,6 +248,9 @@ subagents. If you think one is genuinely right (parallel agents mutating the sam
 checkout must stay runnable with uncommitted work intact), say why a branch won't do in a line
 or two, and wait.
 
+Carve-out: worktrees my scripts make (`review-prs`, `pickup-ticket`, `receive-reviews`) need no
+per-use approval — running the script is the approval.
+
 ### B. Branch: personal → default branch directly; work → feature branch
 
 | Repo | Where I commit | Notes |
@@ -284,6 +287,7 @@ tool only decides the layout:
 |---|---|
 | A ticket, as a tab in the current workspace | `~/.claude/scripts/pickup-ticket.js` (alias `pickup`) |
 | PR reviews, a tab each in `presentation-review` | `~/.claude/scripts/review-prs.js` (`/review-assigned-prs`) |
+| A PR of mine got review feedback | `~/.claude/scripts/receive-reviews.js` (LaunchAgent, every 10 min) |
 | Ad hoc, its own workspace | `herdr worktree create` (below) |
 
 Then run `~/.claude/scripts/worktree-bootstrap.sh` from inside it. **Read that script's header
@@ -311,7 +315,8 @@ in-repo.
 **The script-made ones are tabs, not workspaces**, so `herdr worktree remove` (which takes a
 workspace id) can't clean them up. `~/code/worktrees/<repo>/pr-<n>` belongs to review-prs: clean
 up with `review-prs --prune`. A pickup worktree is never auto-pruned: `git worktree remove` it
-once the branch merges.
+once the branch merges. A receive-reviews worktree is removed once its PR closes, if it is clean
+and has nothing unpushed.
 
 **One editor per worktree.** Don't `cd` between worktrees inside one long-lived nvim: LSP
 clients stay rooted at the directory they attached to, and claudecode.nvim's lock file

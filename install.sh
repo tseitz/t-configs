@@ -951,6 +951,129 @@ step_default_apps() {
 }
 
 # ------------------------------------------
+# 12. Work LaunchAgents (macOS, work machine)
+# ------------------------------------------
+LAUNCH_JOBS=("review-prs|review-prs.js|1800|--prune" "receive-reviews|receive-reviews.js|600|")
+
+launch_plist_path() { echo "$HOME/Library/LaunchAgents/dev.tseitz.$1.plist"; }
+
+# launchd doesn't expand ~ or $HOME, so every path here is absolute.
+launch_plist_content() {
+  local job="$1" script="$2" interval="$3" args="$4" arg extra=""
+  for arg in $args; do extra+="    <string>$arg</string>"$'\n'; done
+  cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dev.tseitz.$job</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$HOME/.claude/scripts/launchd-run.sh</string>
+    <string>$job</string>
+    <string>$HOME/.claude/scripts/$script</string>
+${extra}  </array>
+  <key>StartInterval</key>
+  <integer>$interval</integer>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>$HOME/Library/Logs/$job.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>$HOME/Library/Logs/$job.launchd.log</string>
+  <key>ProcessType</key>
+  <string>Background</string>
+</dict>
+</plist>
+EOF
+}
+
+check_launch_agent() {
+  local job="$1" script="$2" interval="$3" args="$4"
+  local plist target="gui/$(id -u)/dev.tseitz.$1" ok="$HOME/.local/state/$1.ok" problems=0
+  plist="$(launch_plist_path "$job")"
+  if [ ! -f "$plist" ]; then
+    warn "LaunchAgent $job: plist missing ($plist) — run ./install.sh step 12"
+    return 0
+  fi
+  if [ "$(cat "$plist")" != "$(launch_plist_content "$job" "$script" "$interval" "$args")" ]; then
+    warn "LaunchAgent $job: plist stale — run ./install.sh step 12"; problems=$((problems + 1))
+  fi
+  local printed last
+  if ! printed="$(launchctl print "$target" 2>/dev/null)"; then
+    warn "LaunchAgent $job: not loaded"; problems=$((problems + 1))
+  else
+    last="$(awk -F'= ' '/last exit code/ {print $2; exit}' <<<"$printed")"
+    if [[ -n "$last" && "$last" != "0" && "$last" != *"never exited"* ]]; then
+      warn "LaunchAgent $job: last exit code $last — see ~/Library/Logs/$job.log"
+      problems=$((problems + 1))
+    fi
+  fi
+  if [ ! -f "$ok" ]; then
+    warn "LaunchAgent $job: no successful run yet ($ok missing)"; problems=$((problems + 1))
+  elif (( $(date +%s) - $(stat -f %m "$ok") > 2 * interval )); then
+    warn "LaunchAgent $job: last success older than $((2 * interval / 60)) min — see ~/Library/Logs/$job.log"
+    problems=$((problems + 1))
+  fi
+  (( problems == 0 )) && success "LaunchAgent $job: loaded and healthy"
+  return 0
+}
+
+install_launch_agent() {
+  local job="$1" script="$2" interval="$3" args="$4"
+  local plist tmp domain="gui/$(id -u)"
+  plist="$(launch_plist_path "$job")"
+  tmp="$(mktemp)"
+  launch_plist_content "$job" "$script" "$interval" "$args" >"$tmp"
+  if [ -f "$plist" ] && cmp -s "$tmp" "$plist"; then
+    rm -f "$tmp"
+    if launchctl print "$domain/dev.tseitz.$job" &>/dev/null; then
+      success "LaunchAgent $job unchanged"
+    else
+      launchctl bootstrap "$domain" "$plist"
+      success "LaunchAgent $job unchanged — loaded"
+    fi
+    return 0
+  fi
+  mkdir -p "$(dirname "$plist")"
+  mv "$tmp" "$plist"
+  chmod 644 "$plist"
+  launchctl bootout "$domain/dev.tseitz.$job" 2>/dev/null || true
+  launchctl bootstrap "$domain" "$plist"
+  success "LaunchAgent $job written and loaded"
+}
+
+step_launch_agents() {
+  local entry job script interval args
+  if ! $IS_MACOS || ! is_work_machine; then
+    local found=0
+    for entry in "${LAUNCH_JOBS[@]}"; do
+      job="${entry%%|*}"
+      if [ -f "$(launch_plist_path "$job")" ]; then
+        warn "LaunchAgent $job present on a non-work machine: $(launch_plist_path "$job")"
+        found=1
+      fi
+    done
+    (( found == 0 )) && success "not a work machine — no LaunchAgents"
+    return 0
+  fi
+  if $CHECK_ONLY; then
+    info "Checking work LaunchAgents (no changes)..."
+  else
+    info "Installing work LaunchAgents..."
+  fi
+  for entry in "${LAUNCH_JOBS[@]}"; do
+    IFS='|' read -r job script interval args <<<"$entry"
+    if $CHECK_ONLY; then
+      check_launch_agent "$job" "$script" "$interval" "$args"
+    else
+      install_launch_agent "$job" "$script" "$interval" "$args"
+    fi
+  done
+}
+
+# ------------------------------------------
 # Run steps
 # ------------------------------------------
 # --links: symlinks only. step_symlinks prints its own summary.
@@ -975,6 +1098,8 @@ if $CHECK_ONLY; then
   step_check_claude_plugins
   echo ""
   step_check_packages
+  echo ""
+  step_launch_agents
   echo ""
   # settings.json is machine-owned, so --check only reports; --sync-lists applies.
   node "$DOTFILES_DIR/.claude/scripts/settings-drift.js" --check || true
@@ -1001,6 +1126,7 @@ run_step "8. Set up private env vars"      step_env_vars
 run_step "9. Install Claude Code plugins"  step_claude_plugins
 run_step "10. Machine-local overrides"     step_local_overrides
 run_step "11. Default apps per file type"  step_default_apps
+run_step "12. Work LaunchAgents"           step_launch_agents
 
 # ------------------------------------------
 # Done!
