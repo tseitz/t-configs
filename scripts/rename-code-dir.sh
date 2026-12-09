@@ -51,6 +51,11 @@ if [ -d "$trust_dir" ] && command -v mise >/dev/null; then
     target="$(readlink "$link")"
     case "$target" in "$old"/*) ;; *) continue ;; esac
     file="${new}${target#"$old"}"
+    if [ -d "$file" ]; then
+      while IFS= read -r cfg; do stale+=("$cfg"); done < <(
+        cd "$file" && mise trust --show 2>/dev/null | sed -n "s|^~|$HOME|; s|: untrusted$||p")
+      continue
+    fi
     [ -f "$file" ] || continue
     if [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$(cat "$link.hash" 2>/dev/null)" ]; then
       (cd "$(dirname "$file")" && mise trust "$file" >/dev/null 2>&1) && continue
@@ -75,8 +80,8 @@ fi
 
 if [ ${#stale[@]} -gt 0 ]; then
   echo
-  echo "• Changed since trusted — review, then \`mise trust <path>\` each:"
-  printf '    %s\n' "${stale[@]}"
+  echo "• Not trusted after the rename — review, then \`mise trust <path>\` each:"
+  printf '    %s\n' "${stale[@]}" | sort -u
 fi
 echo
 echo "Done. herdr's session.json still holds lowercase cwds; it resolves and rewrites itself."
