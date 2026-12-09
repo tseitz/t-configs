@@ -76,14 +76,44 @@ echo
 # ── 1. Copy gitignored env/config files ─────────────────────────────────────
 # Only root-level env-shaped files, only if gitignored in main (so we never
 # shadow a tracked file), only if absent here (never clobber).
+tool_keys() {
+  awk '
+    FNR == 1 { intools = 0 }
+    /^[ \t]*#/ { next }
+    /^[ \t]*\[/ {
+      intools = ($0 ~ /^[ \t]*\[tools\][ \t]*$/)
+      if ($0 ~ /^[ \t]*\[tools\./) { k = $0; sub(/^[ \t]*\[tools\./, "", k); sub(/\].*/, "", k); print k }
+      next
+    }
+    intools && /=/ { k = $0; sub(/=.*/, "", k); print k }
+  ' "$@" | tr -d " \t\"'" | sed 's/^[a-z]*://' | sort -u
+}
+
 copied=()
+seen=" "
 if [ "$deps_only" = false ]; then
   cd "$main"
   for src in .env .env.* .envrc mise.local.toml .mise.local.toml *.local.toml; do
+    case "$seen" in *" $src "*) continue ;; esac
+    seen="$seen$src "
     [ -f "$src" ] || continue
     git check-ignore -q "$src" || continue
     # -L too: cp writes through a dangling symlink the PR committed.
     { [ -e "$here/$src" ] || [ -L "$here/$src" ]; } && continue
+    case "$src" in
+      mise.local.toml | .mise.local.toml | mise.*.local.toml | .mise.*.local.toml)
+        shared=()
+        for f in mise.toml .mise.toml; do [ -f "$f" ] && shared+=("$f"); done
+        if [ ${#shared[@]} -gt 0 ]; then
+          overlap="$(comm -12 <(tool_keys "$src") <(tool_keys "${shared[@]}") | paste -sd ' ' -)"
+          if [ -n "$overlap" ]; then
+            echo "✗ Not copying $src: it pins $overlap, which ${shared[*]} already pins, and a copy here never updates."
+            echo "  Drop those from $main/$src, then re-run."
+            continue
+          fi
+        fi
+        ;;
+    esac
     cp "$src" "$here/$src"
     copied+=("$src")
   done
