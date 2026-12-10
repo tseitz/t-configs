@@ -83,8 +83,8 @@ is FULL.
 
 ## Step 2 — Plan at that tier
 
-Granularity and location follow `rules/common/development-workflow.md` §2 — apply it, don't
-restate it here.
+**Read `execution.md` in this skill's folder first** — plan location, granularity per route,
+the route line and the routing rule live there.
 
 **SHORT** — a few sentences inline: what changes, where, and the verify command. No document.
 
@@ -95,7 +95,7 @@ restate it here.
 - **`## Patterns to mirror`** — real snippets from this codebase the implementer should match.
   This is what lets the plan stay short: point at the pattern instead of transcribing it.
 - **`## Tasks`** — grouped by file, in the order they must land, each with its considerations or
-  open questions and its route line (`development-workflow.md` §2–3).
+  open questions and its route line (`execution.md`).
 - **`## Verify`** — the exact commands, plus anything they do not cover.
 - **`## Critique`** — written in Step 4, not now. The assumptions Step 3 named, what was folded
   in, and **what was rejected and why**. This section is what tells a fresh session the gate
@@ -139,7 +139,7 @@ Core questions, hardest first:
   path beside an existing mechanism that already covers the case.
 - **How will we know it worked** — and how would we know it silently didn't?
 - **Are the routes right?** A `delegate` task a cold agent could not finish from the plan alone,
-  an `inline` task that matches none of §3's reasons, or two tasks running in parallel that share
+  an `inline` task that matches none of `execution.md`'s inline reasons, or two tasks running in parallel that share
   a file.
 
 DEEP adds the structure and blast-radius questions its surprises call for:
@@ -170,7 +170,7 @@ mis-tiered. Go back to Step 1 and redo it at the tier that surprise calls for. F
 finding into the lighter plan keeps the wrong ceremony.
 
 Then build, **in this session**, once I approve. This flow keeps the main thread on Opus and
-spends the cheaper model through subagents — run it per `development-workflow.md` §4. Each
+spends the cheaper model through subagents — run it per `execution.md`. Each
 delegated task runs cold, with only the system prompt, CLAUDE.md and this plan, so anything it
 needs that lives only in this conversation has to be in the doc before you stop.
 
@@ -222,4 +222,4 @@ Either way, stop for approval.
 - **`blueprint`** — for multi-session, multi-PR work. It has its own adversarial review gate;
   don't run both.
 - **`/implement`** — chain-only. It reads a ticket, so it has nothing to read on this path, and
-  its tail conflicts with `development-workflow.md` §5 and §7. Hand off per Step 4 instead.
+  its tail conflicts with the review and PR steps in `development-workflow.md`. Hand off per Step 4 instead.

@@ -11,13 +11,7 @@ If you were to do this feature again, what would you do differently? What could 
 Run **after** a plan or large feature is implemented. The goal is a codebase that stays simple,
 elegant, and easy to navigate — especially for any future agent sessions having to navigate the codebase.
 
-## When to Use
-
-- User asks to "reflect," "retrospective," or "clean up after the plan"
-- A multi-step plan or large task just completed and no reflection has been done
-- User says the implementation is done and wants improvements or cleanup
-
-Do **not** use mid-implementation or before the main work is finished.
+Not mid-implementation — only once the main work is finished.
 
 ---
 
@@ -49,11 +43,8 @@ git fetch -q origin "$base" 2>/dev/null || true
 git diff "$(git merge-base "origin/$base" HEAD)"...HEAD
 ```
 
-Then:
+Then read any session state doc (HANDOFF.md, CONTEXT.md) and re-read the key changed files.
 
-- Run `git log --oneline -10` to confirm what commits landed
-- Check for a session state doc (HANDOFF.md, CONTEXT.md, or equivalent) and read it
-- Skim the key changed files — reflection is only as good as what you actually re-read
 - **Agent QoL runs on the transcript, not recollection** — failed and costly calls are the first
   thing compaction drops. It lives at `~/.claude/projects/<slug>/<session-id>.jsonl`, the slug being the cwd
   with every `/` and `.` turned into `-`: the newest file for this session, or the session the
@@ -70,12 +61,7 @@ Then:
 
   Pull a single call's input back out by its id when a row needs explaining.
 
-### 1. Summarize What Changed
-
-One short paragraph or bullet list: what was implemented, where it lives, any deviations from the
-original plan and why.
-
-### 1b. Pick the Depth — ceremony scales to the diff
+### 1. Pick the Depth — ceremony scales to the diff
 
 **Lenses named in the invocation win.** `/post-implementation-reflection simplicity debt` runs
 only those, inline, and skips the depth pick. Names: `comments` · `simplicity` · `qol` · `debt`.
@@ -140,15 +126,9 @@ hunk or it won't attach. A comment in a still-**pending** review 404s on
 **Simplicity & navigability**
 
 One question: would the next agent session — or you, cold in a month — find this obvious?
-
-- Does each function do one thing? Any that do two or three?
-- Is there logic that would read better as a well-named helper than as an inline block?
-- Any unnecessary abstraction or over-engineering added during implementation?
-- Awkward workarounds, defensive checks for things that can't happen, or scaffolding left behind?
-- Naming that obscures intent (variables, functions, files)?
-- Can every relevant piece of this feature be found in one read of the file(s) it lives in?
-- Does it use the project's existing primitives and conventions, or quietly reinvent them?
-- (Comments are the Comments lens's job — don't re-raise them here.)
+Look hardest at what implementation leaves behind: scaffolding, defensive checks for things that
+can't happen, an abstraction added mid-build, and a quietly reinvented project primitive.
+Comments are the Comments lens's job.
 
 **Agent Quality of Life**
 
@@ -179,10 +159,9 @@ prevented it:
 A fix that adds a paragraph to an always-loaded file usually belongs higher up the list.
 
 **Technical debt**
-- Duplication, dead code, inconsistent patterns with the rest of the codebase
-- Missing or stale tests for the new behavior
-- Any tests for existing behavior that we might've touched, or boundaries we created that we need to test?
-- Docs or README that need updating
+- Duplication, dead code, patterns inconsistent with the rest of the codebase
+- Tests: new behaviour untested, existing behaviour touched, a new boundary unpinned
+- Docs, README, CLAUDE.md or a memory now wrong
 
 ### 3. Prioritize Follow-Up
 
@@ -210,9 +189,6 @@ absent or has pre-authorized cleanup, proceed with Must items only and note what
 - Run the project's validation gate to confirm no regressions
 
 ### 6. Close the Loop
-
-Suggestion, not a rule: if the reflection turned up a doc (CLAUDE.md, README, architecture doc) or
-a memory that's now wrong or missing, say so and offer to update it. Nothing more required.
 
 **Required:** if a `time-estimate` entry is open for this work, close it — the `time-estimate`
 skill's Close section. An entry left open is a guess with no actual, and teaches nothing.
