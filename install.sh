@@ -844,9 +844,16 @@ step_login_shell() {
   local target; target="$(command -v zsh || true)"
   [ -n "$target" ] || { warn "zsh not installed — skipping login shell"; return 0; }
 
-  local current; current="$(getent passwd "$USER" | cut -d: -f7)"
-  if [ "$current" = "$target" ]; then
-    success "login shell is already $target"
+  local current
+  if $IS_MACOS; then
+    current="$(dscl . -read "/Users/$USER" UserShell | awk '{print $2}')"
+  else
+    current="$(getent passwd "$USER" | cut -d: -f7)"
+  fi
+  # Any zsh counts: macOS ships /bin/zsh while PATH finds Homebrew's, and
+  # switching would add it to /etc/shells via sudo for no gain.
+  if [ "${current##*/}" = "zsh" ]; then
+    success "login shell is already $current"
     return 0
   fi
 
