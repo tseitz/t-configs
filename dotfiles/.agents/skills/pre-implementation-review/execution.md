@@ -29,7 +29,8 @@ the plan is missing something — fix the plan. My approval of the plan approves
 
 ## Model and effort for a delegated task
 
-- **Default** → `general-purpose` with `model: "sonnet"`, and `effort` when the route sets it.
+- **Brief says exactly what to do** (files, pattern, verify) → `model: "sonnet"`.
+- **Brief leaves design, review or tradeoffs open** → leave `model` unset; it stays on Opus.
 - Set `effort` only to override: `low` mechanical, `high` delegated-but-hard.
 - **Haiku** only for mechanical fan-out. **Fable** only when reasoning depth is the bottleneck.
 - Subagents inherit the session model; downshifting is deliberate. Named agents pin their own

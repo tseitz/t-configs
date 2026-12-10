@@ -19,7 +19,7 @@ risk. A one-line fix gets no design doc, no subagent fleet and no two-stage revi
 - **Before dispatching any subagent to build, or executing a plan:** read
   `~/.claude/skills/pre-implementation-review/execution.md`. It holds the routing, model and
   parallel-safety rules. The one rule to hold without it: **pass `model: "sonnet"`
-  explicitly** — a subagent otherwise inherits the session model.
+  when the brief is fully specified** — a subagent otherwise inherits the session model.
 
 ## Findings found mid-task — ask, never file
 
