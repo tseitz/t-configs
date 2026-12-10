@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const STDIN = /(?:^|[\s<"=])\/dev\/(?:stdin|fd\/0)\b/;
 const QUOTED_HEREDOC = /<<(-?)[ \t]*(?:'(\w+)'|"(\w+)"|\\(\w+))[^\n]*\n/g;
+const ADD_ALL = /\bgit\s+(?:-C\s+\S+\s+)?add\b[^;&|\n]*?\s(?:-[a-zA-Z]*A[a-zA-Z]*|--all|\.\/?)(?=\s|$|[;&|])/;
 const UNTRUST = /\bmise\s+trust\b([^;&|\n]*)/g;
 
 function stripQuotedHeredocs(command) {
@@ -62,6 +63,12 @@ function decide(input) {
     return deny(
       'shell-guard: the Bash tool (and the REPL $) has no stdin, so reading /dev/stdin waits forever. ' +
         'Pass the input another way: a heredoc, a file, or base64 as an argument (ssh host "echo <b64> | base64 -d | bash").',
+    );
+  }
+  if (ADD_ALL.test(scanned)) {
+    return deny(
+      'shell-guard: `git add -A`, `--all` and `git add .` can stage hidden files and other clones as gitlinks. ' +
+        'Name each path: git add -- <paths>.',
     );
   }
   const dirs = untrustedDirs(scanned, cwd);

@@ -23,6 +23,18 @@ test('a quoted heredoc body is data, and the command after it is still checked',
   assert.match(reason('cat <<EOF\n$(cat /dev/stdin)\nEOF'), /no stdin/);
 });
 
+test('denies staging everything', () => {
+  for (const c of ['git add -A', 'git add .', 'git add --all', 'git -C repo add -Av', 'git add ./ && git commit']) {
+    assert.match(reason(c), /Name each path/, c);
+  }
+});
+
+test('staging named paths passes', () => {
+  for (const c of ['git add -- a.js b/c.ts', 'git add -u', 'git add .gitignore', 'git add -p src', "git commit -F - -- a <<'EOF'\ngit add -A\nEOF"]) {
+    assert.strictEqual(reason(c), null, c);
+  }
+});
+
 test('denies untrusting a directory, home included', () => {
   assert.match(reason('mise trust --untrust ~'), /directory \(~\)/);
   assert.match(reason('mise trust --untrust ${HOME}'), /directory/);

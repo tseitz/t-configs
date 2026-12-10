@@ -193,8 +193,7 @@ question the architecture, don't keep patching.
 
 ### 7. Commit & Finish
 
-- **`commit` skill** — branch safety, conventional format, staging. Targeted staging routes
-  through `/prp:stage-commit`.
+- **`commit` skill** — the staging and commit traps, and the message house rules.
 - **After tests pass, decide what's next** — merge, open a PR, keep the branch, or discard it.
 - **PR creation** — `gh pr create --draft --body-file`, after checking the repo for a PR template. **The
   body itself follows [pr-descriptions.md](pr-descriptions.md) — high level, no change-by-change
@@ -266,9 +265,8 @@ name.
 `development`, not `main`. Confirm the repo's actual base before branching or opening a PR;
 don't assume `main`.
 
-**This overrides the `commit` skill's Step 1 branch guard** (and any similar "if on main, branch
-first" reflex): on a personal repo, being on `main` is correct and needs no prompt. The guard
-still applies on work repos.
+**This overrides any "if on main, branch first" reflex**: on a personal repo, being on `main` is
+correct and needs no prompt. On a work repo, branch first.
 
 ### If I approve a worktree
 
