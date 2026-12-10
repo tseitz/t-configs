@@ -41,8 +41,10 @@ agreed to add one**.
 - **Verify before claiming done.** No "done" or "passing" without fresh command output, always.
 - **Findings reach me as blocking / should-fix / nit.** Translate agent severities on the way
   out: CRITICAL and HIGH → blocking, MEDIUM → should-fix, LOW → nit.
-- **A secret may have been exposed → say so immediately and rotate it.** Patching the leak is
-  not enough.
+- **Secrets** come from env vars or a secret manager, validated at startup so a missing one
+  fails loudly. **One may have been exposed → say so immediately and rotate it**; patching the
+  leak is not enough.
+- **3+ failed fixes → question the architecture**, don't keep patching.
 - Incoming PR review comments → `receiving-pr-review`.
 
 ## Commit and finish

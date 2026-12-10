@@ -15,7 +15,7 @@ A short piece of prose a reviewer reads in under a minute: what changes and why,
 - **Say each thing once.** A point lives in exactly one section.
 - **Anchored to a line? It's an inline PR comment, not body text.** A caveat, a "look at this", a why-not-X.
 - **No process narration.** No "updated after review", no tried-then-reverted, no suite output or pass counts.
-- **3–4 bullets per section, max.** Small PR → one paragraph, no headings.
+- **3–4 bullets per section, max** (a Before / after table is exempt). Small PR → one paragraph, no headings.
 
 ## Shape
 
@@ -25,7 +25,8 @@ Only these headings, in this order, and only the ones that earn it. Never an emp
 <lead — no heading. What changes and why, 2–4 sentences.>
 
 <optional visual — no heading. One fenced block showing the code's shape:
- a diff-fenced before/after sketch, a call tree, a state machine.>
+ a diff-fenced before/after sketch, a call tree, a state machine.
+ Smallest view that lands the point; none for a change with no shape.>
 
 ## Key decisions
 ## On merge
@@ -43,7 +44,7 @@ Only these headings, in this order, and only the ones that earn it. Never an emp
   - One output changes → that output before and after, in a `diff` block. Captured beats mocked; a mock keeps real field names and says it's a mock.
   - Several places change → a table, one row per place someone would look (log line, Sentry event, span): *where · before · after*. Group past ~6 rows.
   - Every "before" traces to captured output or the old code, never a guess.
-  - Proof, red then green: the assertion that fails without the change and passes with it, by name. Only claim a red you ran (revert, re-run). At most two more checks that would sink the change.
+  - Proof, red then green: the assertion that fails without the change and passes with it, by name. Only claim a red you ran (revert, re-run). At most two more checks that would sink the change; a manual check gets one line saying what it showed.
 
 Ticket links, breaking changes and deploy dependencies always stay in.
 
@@ -55,7 +56,7 @@ GitHub turns every newline inside a paragraph into `<br>`. Write each paragraph 
 gh api repos/{owner}/{repo}/pulls/{n} -H "Accept: application/vnd.github.html+json" --jq .body_html | grep -c '<br>'
 ```
 
-More than the breaks you meant → re-join the paragraphs and `gh pr edit --body-file`.
+More than the breaks you meant → re-join the paragraphs and `gh pr edit --body-file`. GitHub only: Jira and committed `.md` files wrap normally.
 
 ## Posting
 

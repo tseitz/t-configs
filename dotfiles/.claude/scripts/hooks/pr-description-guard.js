@@ -3,6 +3,7 @@
 
 const MARKER = 'PR_DESCRIPTION_SKILL';
 const BODY_FLAGS = new Set(['--body', '-b', '--body-file', '-F']);
+const GLOBAL_FLAGS_WITH_VALUE = new Set(['-R', '--repo']);
 const HEREDOC = /^<<-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?(\w+))/;
 
 function segments(command) {
@@ -70,14 +71,17 @@ function segments(command) {
 function needsSkill(words) {
   let i = 0;
   let marked = false;
-  while (i < words.length && /^[A-Za-z_]\w*=/.test(words[i])) {
+  while (i < words.length && (/^[A-Za-z_]\w*=/.test(words[i]) || words[i] === 'command' || words[i] === 'env')) {
     if (words[i] === `${MARKER}=1`) marked = true;
     i++;
   }
-  const [cmd, sub, action, ...rest] = words.slice(i);
-  if (cmd !== 'gh' || sub !== 'pr' || marked) return false;
-  if (action === 'create') return true;
-  return action === 'edit' && rest.some(w => BODY_FLAGS.has(w.split('=')[0]));
+  if (marked || words[i]?.split('/').pop() !== 'gh') return false;
+  i++;
+  while (words[i]?.startsWith('-')) i += GLOBAL_FLAGS_WITH_VALUE.has(words[i]) ? 2 : 1;
+  const [sub, action, ...rest] = words.slice(i);
+  if (sub !== 'pr') return false;
+  if (action === 'create' || action === 'new') return true;
+  return action === 'edit' && rest.some(w => BODY_FLAGS.has(w.split('=')[0]) || /^-[bF]./.test(w));
 }
 
 function decide(input) {

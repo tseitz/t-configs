@@ -30,6 +30,14 @@ test('allows edits that leave the body alone, and other gh pr commands', () => {
   assert.ok(!denied('gh pr checks'));
 });
 
+test('sees through global flags, paths, wrappers and aliases', () => {
+  assert.ok(denied('gh -R o/r pr create --fill'));
+  assert.ok(denied('/opt/homebrew/bin/gh pr create --fill'));
+  assert.ok(denied('env X=1 gh pr new --fill'));
+  assert.ok(denied('command gh pr edit 3 -Fb.md'));
+  assert.ok(denied('PR_DESCRIPTION_SKILL=0 gh pr create --fill'));
+});
+
 test('ignores the text when it is only quoted, commented or in a heredoc', () => {
   assert.ok(!denied('echo "gh pr create --fill"'));
   assert.ok(!denied("git commit -m 'run gh pr create later'"));
