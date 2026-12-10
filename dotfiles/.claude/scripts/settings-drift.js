@@ -47,8 +47,7 @@
  * this hook already runs on every machine.
  *
  * WHY HOOKS BY COMMAND
- * A hook added to the base never reached a set-up machine: one ran
- * without jev-guard. A hook is identified by its command string, so editing a
+ * A hook added to the base never reached a set-up machine. A hook is identified by its command string, so editing a
  * base hook's command reads as a new hook, and the old one lingers until
  * removed by hand.
  *

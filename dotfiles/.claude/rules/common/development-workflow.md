@@ -18,8 +18,8 @@ risk. A one-line fix gets no design doc, no subagent fleet and no two-stage revi
 - **Multi-session or multi-PR work → `blueprint`.**
 - **Before dispatching any subagent to build, or executing a plan:** read
   `~/.claude/skills/pre-implementation-review/execution.md`. It holds the routing, model and
-  parallel-safety rules. The one rule to hold without it: **on a work repo, pass
-  `model: "sonnet"` explicitly** — the router hook is off there.
+  parallel-safety rules. The one rule to hold without it: **pass `model: "sonnet"`
+  explicitly** — a subagent otherwise inherits the session model.
 
 ## Findings found mid-task — ask, never file
 

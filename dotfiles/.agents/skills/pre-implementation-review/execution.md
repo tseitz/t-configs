@@ -29,8 +29,7 @@ the plan is missing something — fix the plan. My approval of the plan approves
 
 ## Model and effort for a delegated task
 
-- **Personal repo** → `general-purpose`, `model` and `effort` unset; the router hook picks.
-- **Work repo** → router is off: pass `model: "sonnet"`, and `effort` when the route sets it.
+- **Default** → `general-purpose` with `model: "sonnet"`, and `effort` when the route sets it.
 - Set `effort` only to override: `low` mechanical, `high` delegated-but-hard.
 - **Haiku** only for mechanical fan-out. **Fable** only when reasoning depth is the bottleneck.
 - Subagents inherit the session model; downshifting is deliberate. Named agents pin their own
@@ -47,8 +46,7 @@ the plan is missing something — fix the plan. My approval of the plan approves
 
 - Work the plan in task order: `inline` yourself, `delegate` dispatched.
 - **Brief** = plan path + task id + its `Files` + scoped verify command; tell it to read the
-  plan's Design, Patterns to mirror and Critique first. **Under 12,000 characters** — longer and
-  the router skips it, so it silently runs on Opus.
+  plan's Design, Patterns to mirror and Critique first.
 - **Parallel only when `After` is met and `Files` don't overlap.** One checkout, so subagents
   don't commit and run only scoped tests. After each batch: full Verify, read the diff, commit.
 - **A delegated task fails** → read why, retry once with the fix in the brief; a second failure
