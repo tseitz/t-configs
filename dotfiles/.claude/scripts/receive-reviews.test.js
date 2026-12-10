@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
-  parseArgs, isBot, actionableItems, pendingItems, settled, loadState, saveState, decideRoute, names, cleanupVerdict, DEBOUNCE_MS,
+  parseArgs, isBot, actionableItems, pendingItems, waitingOnMe, snippet, settled, loadState, saveState, decideRoute, names, cleanupVerdict, DEBOUNCE_MS,
 } = require('./receive-reviews');
 
 const user = login => ({ login, __typename: 'User' });
@@ -32,6 +32,39 @@ test('actionable feedback: humans other than me, with something to read', () => 
   assert.deepStrictEqual(items.map(i => `${i.who}:${i.kind}`), [
     'dave:comment', 'alice:changes_requested', 'alice:commented', 'bob:approved',
   ]);
+});
+
+const thread = (resolved, login, at, typename = 'User') => ({
+  isResolved: resolved, comments: { nodes: [{ author: { login, __typename: typename }, createdAt: at }] },
+});
+const threads = (...nodes) => ({ reviewThreads: { nodes } });
+const item = (kind, body = '', who = 'bob') => ({ at: '2026-12-09T12:00:00Z', who, kind, body });
+
+test('waitingOnMe: an unresolved thread where the reviewer spoke last and is new', () => {
+  const T = '2026-12-09T11:00:00Z';
+  assert.strictEqual(waitingOnMe(threads(thread(false, 'alice', '2026-12-09T12:00:00Z')), [item('commented')], 'me', T).waiting, true);
+  for (const t of [
+    thread(true, 'alice', '2026-12-09T12:00:00Z'),
+    thread(false, 'me', '2026-12-09T12:00:00Z'),
+    thread(false, 'coverage', '2026-12-09T12:00:00Z', 'Bot'),
+    thread(false, 'alice', '2026-12-09T10:00:00Z'),
+  ]) assert.strictEqual(waitingOnMe(threads(t), [item('commented')], 'me', T).waiting, false);
+  assert.strictEqual(waitingOnMe(threads(thread(false, 'alice', '2026-12-09T10:00:00Z')), [item('comment')], 'me', null).waiting, true);
+});
+
+test('waitingOnMe: changes requested or a review summary waits; approvals and top-level comments do not', () => {
+  const none = threads();
+  assert.strictEqual(waitingOnMe(none, [item('changes_requested')], 'me', null).waiting, true);
+  assert.strictEqual(waitingOnMe(none, [item('commented', 'please rename x')], 'me', null).waiting, true);
+  assert.strictEqual(waitingOnMe(none, [item('approved', 'lgtm'), item('comment', 'nice')], 'me', null).waiting, false);
+  assert.strictEqual(waitingOnMe(none, [item('commented', '  ')], 'me', null).waiting, false);
+});
+
+test('snippet: newest item with text, collapsed and capped', () => {
+  assert.strictEqual(snippet([item('comment', 'first'), item('approved', 'lgtm\n  ship it'), item('approved', '', 'carol')]), 'bob approved: lgtm ship it');
+  assert.strictEqual(snippet([item('approved')]), 'bob approved');
+  assert.ok(snippet([item('comment', 'x'.repeat(300))]).endsWith('...'));
+  assert.ok(snippet([item('comment', 'x'.repeat(300))]).length <= 140);
 });
 
 test('isBot treats a missing author (deleted account) as not actionable', () => {

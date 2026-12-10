@@ -20,7 +20,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { run, tryRun, runJson, herdr, canonical, within } = require('./lib/herdr');
+const { run, tryRun, runJson, herdr, canonical, within, errorText } = require('./lib/herdr');
 const { createTab, addClaudeSplit, promptAgent } = require('./lib/agent-tab');
 const { worktreeBranches, worktreePath } = require('./lib/git');
 const {
@@ -43,6 +43,7 @@ const PR_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
       title state headRefName headRefOid isCrossRepository url
       reviews(last: 50) { nodes { author { login __typename } state submittedAt body comments { totalCount } } }
       comments(last: 50) { nodes { author { login __typename } createdAt body } }
+      reviewThreads(last: 100) { nodes { isResolved comments(last: 1) { nodes { author { login __typename } createdAt } } } }
     }
   }
 }`;
@@ -84,17 +85,35 @@ function actionableItems(pull, me) {
     if (!r.submittedAt || isBot(r.author) || r.author.login === me) continue;
     if (!['COMMENTED', 'CHANGES_REQUESTED', 'APPROVED'].includes(r.state)) continue;
     if (!(r.body || '').trim() && !(r.comments && r.comments.totalCount)) continue;
-    items.push({ at: r.submittedAt, who: r.author.login, kind: r.state.toLowerCase() });
+    items.push({ at: r.submittedAt, who: r.author.login, kind: r.state.toLowerCase(), body: r.body || '' });
   }
   for (const c of pull.comments.nodes) {
     if (isBot(c.author) || c.author.login === me || !(c.body || '').trim()) continue;
-    items.push({ at: c.createdAt, who: c.author.login, kind: 'comment' });
+    items.push({ at: c.createdAt, who: c.author.login, kind: 'comment', body: c.body });
   }
   return items.sort((a, b) => a.at.localeCompare(b.at));
 }
 
 function pendingItems(items, handledThrough) {
   return handledThrough ? items.filter(i => i.at > handledThrough) : items;
+}
+
+function waitingOnMe(pull, pending, me, handledThrough) {
+  const open = pull.reviewThreads.nodes.filter(t => {
+    const last = t.comments.nodes[t.comments.nodes.length - 1];
+    return !t.isResolved && last && !isBot(last.author) && last.author.login !== me
+      && (!handledThrough || last.createdAt > handledThrough);
+  });
+  if (open.length) return { waiting: true, why: `${open.length} open thread(s) awaiting your reply` };
+  if (pending.some(i => i.kind === 'changes_requested')) return { waiting: true, why: 'changes requested' };
+  if (pending.some(i => i.kind === 'commented' && i.body.trim())) return { waiting: true, why: 'review with a summary' };
+  return { waiting: false, why: 'nothing waiting on you' };
+}
+
+function snippet(pending) {
+  const i = [...pending].reverse().find(p => p.body.trim()) || pending[pending.length - 1];
+  const text = i.body.replace(/\s+/g, ' ').trim();
+  return `${i.who} ${i.kind.replace('_', ' ')}${text ? `: ${text.length > 120 ? `${text.slice(0, 117)}...` : text}` : ''}`;
 }
 
 function settled(pending, now, debounceMs = DEBOUNCE_MS) {
@@ -321,7 +340,7 @@ function route(pr, pull, entry, env, opts) {
   try {
     return openAndStart({ ...base, pr, decision, dir, trusted, trunk, outside, named, snap });
   } catch (err) {
-    return { ...base, status: 'failed', why: err.message.split('\n')[0] };
+    return { ...base, status: 'failed', why: errorText(err) };
   }
 }
 
@@ -393,7 +412,7 @@ function cleanup(state, snap, opts, lines) {
       delete state.prs[id];
       lines.push({ status: 'cleaned', label: id, why: `PR ${pr.state.toLowerCase()}, removed ${dir}` });
     } catch (err) {
-      lines.push({ status: 'failed', label: id, why: `cleanup: ${err.message.split('\n')[0]}` });
+      lines.push({ status: 'failed', label: id, why: `cleanup: ${errorText(err)}` });
     }
   }
 }
@@ -447,6 +466,16 @@ function main(opts) {
         lines.push({ status: 'waiting', label: id, why: `${pending.length} item(s) from ${who}, settling` });
         continue;
       }
+      const verdict = waitingOnMe(pull, pending, me, entry.handledThrough);
+      if (!opts.pr && !verdict.waiting) {
+        lines.push({ status: 'notify', label: id, why: `${verdict.why} — ${snippet(pending)}` });
+        if (!opts.dryRun) {
+          notify(`Review on ${id}`, snippet(pending));
+          Object.assign(entry, { handledThrough: newest, notifiedFor: null });
+          state.prs[id] = entry;
+        }
+        continue;
+      }
       if (pull.isCrossRepository) {
         lines.push({ status: 'notify', label: id, why: 'fork PR — not routed' });
         if (!opts.dryRun && entry.notifiedFor !== newest) {
@@ -475,7 +504,7 @@ function main(opts) {
       state.prs[id] = entry;
     } catch (err) {
       failed++;
-      lines.push({ status: 'failed', label: id, why: err.message.split('\n')[0] });
+      lines.push({ status: 'failed', label: id, why: errorText(err) });
     }
   }
 
@@ -501,5 +530,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  parseArgs, parseTarget, isBot, actionableItems, pendingItems, settled, loadState, saveState, decideRoute, names, cleanupVerdict, DEBOUNCE_MS,
+  parseArgs, parseTarget, isBot, actionableItems, pendingItems, waitingOnMe, snippet, settled, loadState, saveState, decideRoute, names, cleanupVerdict, DEBOUNCE_MS,
 };
