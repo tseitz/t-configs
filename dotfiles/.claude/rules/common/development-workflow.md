@@ -195,9 +195,7 @@ question the architecture, don't keep patching.
 
 - **`commit` skill** — the staging and commit traps, and the message house rules.
 - **After tests pass, decide what's next** — merge, open a PR, keep the branch, or discard it.
-- **PR creation** — `gh pr create --draft --body-file`, after checking the repo for a PR template. **The
-  body itself follows [pr-descriptions.md](pr-descriptions.md) — high level, no change-by-change
-  enumeration — which overrides any repo template's prompting for exhaustive detail.**
+- **PR creation** — `gh pr create --draft`. The body follows the **`pr-description`** skill — load it before writing any PR body. Never `mattpocock-skills:pr`.
 - **Comment triage — a required beat before the PR is opened**, done by
   `/post-implementation-reflection` and its Comments lens: sweep the branch diff, the commit
   bodies, and the session, and route each piece of rationale out of the code and onto the PR.
