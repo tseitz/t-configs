@@ -5,7 +5,7 @@ description: Always use this skill when committing code changes — never commit
 
 # Commit
 
-Which branch to commit on is set by the "Where Work Happens" table in `development-workflow.md`.
+Which branch to commit on is set by the "Where work happens" table in `development-workflow.md`.
 
 ## 1. Checks
 

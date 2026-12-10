@@ -21,7 +21,7 @@
 # --untrusted is review-prs.js's whole safety envelope: loosen it and PR code runs at install.
 #
 # CREATING the worktree (worktrees need explicit approval first, except ones my scripts make —
-# see rules/common/development-workflow.md):
+# see rules/common/development-workflow.md; layout in the worktree skill):
 #
 #   Location is always ~/Code/worktrees/<repo-name>/<branch-name> — central, not inside
 #   the repo. Do not improvise one from `git worktree list`, from external tooling

@@ -22,7 +22,7 @@ If no changed files, stop: "Nothing to review."
 ## Phase 2 — REVIEW
 
 Read each changed file in full. The standards live in `rules/common/coding-style.md` and
-`development-workflow.md` §5 — apply them, don't restate them here.
+the Review section of `development-workflow.md` — apply them, don't restate them here.
 
 If the diff touches auth, user input, database queries, the file system, external API calls,
 crypto, or payments, hand it to the **security-reviewer** agent as well.

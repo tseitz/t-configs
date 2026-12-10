@@ -125,7 +125,7 @@ is FULL.
 - **`## Patterns to mirror`** — real snippets from this codebase the implementer should match.
   This is what lets the plan stay short: point at the pattern instead of transcribing it.
 - **`## Tasks`** — grouped by file, in the order they must land, each with its route line
-  (`development-workflow.md` §2–3). The routes decide which model the next session starts on.
+  (`~/.claude/skills/pre-implementation-review/execution.md`). The routes decide which model the next session starts on.
 - **`## Verify`** — the exact commands, plus anything they do not cover.
 
 ### Name symbols in the Tasks, not line numbers
@@ -166,7 +166,7 @@ Core questions, hardest first:
 - **How will we know it worked** — and how would we know it silently didn't?
 - **Do the acceptance criteria all have a task?** Name any criterion no task delivers.
 - **Are the routes right?** A `delegate` task a cold agent could not finish from the plan alone,
-  an `inline` task that matches none of §3's reasons, or two tasks running in parallel that share
+  an `inline` task that matches none of `execution.md`'s inline reasons, or two tasks running in parallel that share
   a file.
 
 DEEP adds the structure and blast-radius questions its surprises call for:
@@ -192,7 +192,7 @@ Then print the handoff, exactly. `implement` reads the ticket, not this plan, an
 
 The next session is new, so its model is free to pick without busting a cache. Read it off the
 routes: every task `delegate` (or a SHORT plan) → `sonnet`; any `inline` → `opus`, which then
-delegates the rest per `development-workflow.md` §4.
+delegates the rest per `~/.claude/skills/pre-implementation-review/execution.md`.
 
 ```
 Next session: claude --model <sonnet|opus>   — inline: <ids or none>

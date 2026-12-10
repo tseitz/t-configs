@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Security vulnerability detection and remediation. **Not optional** on auth/authz, user input handling, database queries, file system operations, external API calls, crypto, or payments — development-workflow.md §5 requires it whenever the diff touches one. Flags secrets, SSRF, injection, unsafe crypto, and OWASP Top 10.
+description: Security vulnerability detection and remediation. **Not optional** on auth/authz, user input handling, database queries, file system operations, external API calls, crypto, or payments — development-workflow.md's Review section requires it whenever the diff touches one. Flags secrets, SSRF, injection, unsafe crypto, and OWASP Top 10.
 model: opus
 ---
 
