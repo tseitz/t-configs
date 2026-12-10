@@ -36,6 +36,9 @@ case "$job" in
     ;;
 esac
 
+state="$HOME/.local/state"
+mkdir -p "$state"
+start=$(stat -f %z "$log")
 node "$script" "$@"
 code=$?
 if (( code == 75 )); then
@@ -43,7 +46,14 @@ if (( code == 75 )); then
   exit 0
 fi
 if (( code == 0 )); then
-  mkdir -p "$HOME/.local/state" && touch "$HOME/.local/state/$job.ok"
+  touch "$state/$job.ok"
+  rm -f "$state/$job.failed"
+elif [ ! -e "$state/$job.failed" ]; then
+  why="$(tail -c +$((start + 1)) "$log" | grep -iE 'fail|error|unreadable' | tail -1 | cut -c1-200)"
+  [ -n "$why" ] || why="exit $code"
+  osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' \
+    "$job failed" "$why — see ~/Library/Logs/$job.log" || echo "failure notification failed"
+  touch "$state/$job.failed"
 fi
 echo "exit $code"
 exit "$code"

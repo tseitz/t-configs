@@ -111,6 +111,7 @@ syncs before editing anything under `~/.claude/`:
   `receive-reviews.js --baseline` once per machine before the first run. `review-sla` is the
   only job that runs without herdr: its macOS notification (via `osascript`, so Script Editor
   needs notification permission) is the 4-working-hour review SLA nag, plus unposted pending
-  reviews. Working hours follow the machine's time zone.
+  reviews. Working hours follow the machine's time zone. A job's first failed run sends a macOS
+  notification with its error line; it re-arms after the next success (`~/.local/state/<job>.failed`).
 - When in doubt about whether something syncs, check if the target is a symlink
   (`ls -l`) before editing.

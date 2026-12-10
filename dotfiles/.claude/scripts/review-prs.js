@@ -42,6 +42,7 @@ const { createTab, promptAgent } = require('./lib/agent-tab');
 const { withLock } = require('./lib/lock');
 
 const HOME = os.homedir();
+const SKIPS_FILE = path.join(HOME, '.local', 'state', 'review-prs-skipped.json');
 const WORKSPACE_LABEL = 'presentation-review';
 const REVIEW_PROMPT = '/team-pr-review:team-pr-review';
 const HEAVY_MIN = { lines: 400, files: 20 };
@@ -859,17 +860,20 @@ async function main() {
     : `${prs.length} PR(s) requested from you by name${teamOnly ? `, ${teamOnly} team-only request(s) ignored` : ''}`;
   console.log(`${WORKSPACE_LABEL}${opts.dryRun ? ' (dry run)' : ''}: ${summary}`);
 
+  const skips = [];
   for (const pr of prs) {
     let result;
     try {
       result = syncPr(pr, ctx, roster, opts);
     } catch (err) {
       failed++;
-      result = { label: labelOf(pr), status: 'failed', why: err.message.split('\n')[0] };
+      result = { label: labelOf(pr), status: 'failed', why: errorText(err) };
     }
     printLine(result);
     if (['created', 'updated'].includes(result.status)) changed.push(result);
+    if (needsAttention(result)) skips.push(result);
   }
+  if (!opts.targets.length && !opts.dryRun) changed.push(...recordSkips(skips));
 
   if (!opts.targets.length) {
     Object.assign(ctx, loadHerdr(opts.dryRun));
@@ -878,16 +882,37 @@ async function main() {
       if (order) printLine({ status: opts.dryRun ? 'would order' : 'ordered', label: 'tabs', why: order });
     } catch (err) {
       failed++;
-      printLine({ status: 'failed', label: 'tabs', why: err.message.split('\n')[0] });
+      printLine({ status: 'failed', label: 'tabs', why: errorText(err) });
     }
   }
   if (changed.length && !opts.dryRun) notifyChanges(changed);
   process.exitCode = failed ? 1 : 0;
 }
 
+const needsAttention = r => r.status === 'skipped' && !/^PR is /.test(r.why);
+
+function recordSkips(skips) {
+  let seen = {};
+  if (fs.existsSync(SKIPS_FILE)) {
+    try {
+      seen = JSON.parse(fs.readFileSync(SKIPS_FILE, 'utf8'));
+    } catch (err) {
+      console.log(`  ${SKIPS_FILE} unreadable (${err.message}); re-notifying every skip`);
+    }
+  }
+  fs.mkdirSync(path.dirname(SKIPS_FILE), { recursive: true });
+  fs.writeFileSync(SKIPS_FILE, JSON.stringify(Object.fromEntries(skips.map(r => [r.label, r.why])), null, 2));
+  return newSkips(skips, seen);
+}
+
+function newSkips(skips, seen) {
+  return skips.filter(r => seen[r.label] !== r.why);
+}
+
 function notifyChanges(results) {
-  const by = status => results.filter(r => r.status === status).map(r => printable(r.label));
-  const body = ['created', 'updated', 'pruned']
+  const by = status => results.filter(r => r.status === status)
+    .map(r => printable(status === 'skipped' ? `${r.label} (${r.why})` : r.label));
+  const body = ['created', 'updated', 'pruned', 'skipped']
     .map(status => [status, by(status)])
     .filter(([, labels]) => labels.length)
     .map(([status, labels]) => `${status}: ${labels.join(', ')}`)
@@ -904,5 +929,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  npmLockProblems, pnpmLockProblems, parseYamlLock, offRegistrySpecs, changedFiles, matchesAny, within, reviewTier, floorTier, triageRules, parseTriage, TIER_ARGS, installGate, jiraKey, reviewSettings, MISE_SENSITIVE, MISE_VERSION_FILE, CLAUDE_CONFIG, PM_CONFIG, NO_HOOKS,
+  needsAttention, newSkips, npmLockProblems, pnpmLockProblems, parseYamlLock, offRegistrySpecs, changedFiles, matchesAny, within, reviewTier, floorTier, triageRules, parseTriage, TIER_ARGS, installGate, jiraKey, reviewSettings, MISE_SENSITIVE, MISE_VERSION_FILE, CLAUDE_CONFIG, PM_CONFIG, NO_HOOKS,
 };

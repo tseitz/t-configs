@@ -161,3 +161,14 @@ test('triage raises the size tier but only lowers a small diff', () => {
   assert.strictEqual(floorTier('standard', 'heavy'), 'heavy');
   assert.strictEqual(floorTier('heavy-xhigh', 'heavy'), 'heavy-xhigh');
 });
+
+test('skips: only ones needing attention, notified once per reason', () => {
+  const { needsAttention, newSkips } = require('./review-prs');
+  const clone = { status: 'skipped', label: 'tn-poi-service#219', why: 'no known local clone for ThinkNear/tn-poi-service' };
+  assert.strictEqual(needsAttention(clone), true);
+  assert.strictEqual(needsAttention({ status: 'skipped', label: 'x#1', why: 'PR is closed' }), false);
+  assert.strictEqual(needsAttention({ status: 'unchanged', label: 'x#1' }), false);
+  assert.deepStrictEqual(newSkips([clone], {}), [clone]);
+  assert.deepStrictEqual(newSkips([clone], { [clone.label]: clone.why }), []);
+  assert.deepStrictEqual(newSkips([clone], { [clone.label]: 'something else' }), [clone]);
+});
