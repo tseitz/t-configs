@@ -51,7 +51,15 @@ slowed work and would recur; don't log one-off typos. Never put secrets in it.
   `mise.toml` or switching to a branch that changes it. `mise trust` takes one path per call
   and version files (`Gemfile`, `.ruby-version`) count, so loop:
   `for f in mise.toml Gemfile .ruby-version; do mise trust "$PWD/$f"; done`. Not `--all`: it
-  also trusts parent dirs.
+  also trusts parent dirs. Never `mise trust --untrust <dir>`: it also drops every trust under
+  it, the global config too. To drop one, delete its link in `~/.local/state/mise/trusted-configs`.
+- **The Bash tool and the REPL `$` have no stdin and no terminal.** Reading `/dev/stdin` waits
+  forever: pass input as a heredoc, a file, or a base64 argument. `! sudo …` can't ask for a
+  password: ask me to run it in a real terminal tab.
+- **`git push` may run a test suite first** (pre-push hooks, 1–2 min). From the REPL, give it a
+  `.timeout()`, then check `git status -sb`. Don't run the push again because it looks hung.
+- **Gmail MCP `search_threads` gives a wrong `messageCount`** (it misses self-replies). Call
+  `get_thread` on every thread you act on.
 - **Docker build fails with `additional privileges requested: --allow=fs.read=…`** (Compose
   bake entitlements). Prefix that one command with `BUILDX_BAKE_ENTITLEMENTS_FS=0`;
   `COMPOSE_BAKE=false` no longer helps. Don't export it globally.
