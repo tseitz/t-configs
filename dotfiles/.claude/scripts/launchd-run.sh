@@ -26,10 +26,15 @@ exec >>"$log" 2>&1
 
 echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) $job =="
 
-if [ ! -S "$HERDR_SOCKET_PATH" ] || ! herdr workspace list >/dev/null 2>&1; then
-  echo "herdr not running — skipped"
-  exit 0
-fi
+case "$job" in
+  review-sla) ;;
+  *)
+    if [ ! -S "$HERDR_SOCKET_PATH" ] || ! herdr workspace list >/dev/null 2>&1; then
+      echo "herdr not running — skipped"
+      exit 0
+    fi
+    ;;
+esac
 
 node "$script" "$@"
 code=$?
