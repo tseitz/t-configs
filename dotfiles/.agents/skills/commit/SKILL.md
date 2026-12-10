@@ -63,6 +63,8 @@ in `/` — that is a nested repo — and tell the user you skipped it.
 
 If nothing staged, stop: "Nothing to commit."
 
+Keep the list of paths you staged. Step 4 commits exactly that list.
+
 ## Step 4 — Commit Message
 
 Conventional Commits, with these house rules:
@@ -71,18 +73,24 @@ Conventional Commits, with these house rules:
 - Body explains **what** and **why**, never how. Omit it when the subject says everything.
 - Match the scope vocabulary already in `git log` for this repo rather than inventing one.
 
-Write the message with a heredoc so the body keeps its line breaks:
+Write the message with a heredoc so the body keeps its line breaks, and name the paths:
 
 ```bash
-git commit -F - <<'EOF'
+git commit -F - -- <each staged path> <<'EOF'
 <type>(<scope>): <subject>
 
 <body>
 EOF
 ```
 
+**Always pass the paths.** Another session can share this checkout, and plain `git commit` takes
+whatever is in the shared index, its staged files too. With paths, git commits only those.
+Trap: a pathspec commit takes each file's whole working-tree content, so it drops a partial
+(`git add -p`) stage. When hunks are staged on purpose, use plain `git commit` and check
+`git diff --cached --name-only` matches your list in the same call.
+
 **Several commits in a row: one `git commit` per tool call, never chained with `;`.** A commit a
-hook rejects leaves its files staged, so the next commit sweeps them in under the wrong message.
+hook rejects leaves its files staged; an unnamed next commit would sweep them in.
 Check the exit code; on failure, fix and retry that commit before staging the next.
 
 ## Principles
