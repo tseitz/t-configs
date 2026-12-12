@@ -172,7 +172,12 @@ test('a checked-out submodule blocks, since git would refuse', t => {
   sh(f.dir, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', path.join(f.root, 'github.git'), 'sub');
   sh(f.dir, 'commit', '-q', '-m', 'sub');
   f.land();
+  const ran = path.join(f.root, 'ran');
+  sh(path.join(f.dir, 'sub'), 'config', 'filter.x.clean', `touch '${ran}'; cat`);
+  put(f.dir, 'sub/.gitattributes', '* filter=x\n');
+  put(f.dir, 'sub/.gitignore', 'changed\n');
   assert.match(verdictOf(f).why, /submodules: sub/);
+  assert.ok(!fs.existsSync(ran), "the submodule's own config never runs");
 });
 
 test('judging a worktree never runs a program its repo config names', t => {
@@ -190,7 +195,7 @@ test('judging a worktree never runs a program its repo config names', t => {
 test('a repo whose own config can start a program is never judged', t => {
   const f = merged(t);
   const ran = path.join(f.root, 'ran');
-  for (const key of ['filter.x.clean', 'gpg.program', 'gpg.ssh.program', 'core.sshCommand', 'credential.helper', 'credential.https://x.helper', 'remote.origin.uploadpack', 'protocol.ext.allow']) {
+  for (const key of ['filter.x.clean', 'gpg.program', 'gpg.ssh.program', 'core.sshCommand', 'credential.helper', 'credential.https://x.helper', 'remote.origin.uploadpack', 'protocol.ext.allow', 'gc.recentObjectsHook', 'hook.x.command', 'filter.a\tb.clean', 'filter.a\rb.clean']) {
     sh(f.clone, 'config', key, `touch '${ran}'`);
     const { state, why } = verdictOf(f);
     assert.strictEqual(state, 'unknown', key);

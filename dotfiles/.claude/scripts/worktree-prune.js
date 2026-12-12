@@ -55,7 +55,7 @@ function git(dir, ...args) {
 }
 
 // Local settings that make git start a program. hooksPath and fsmonitor are common and switched off above instead.
-const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*)$/i;
+const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*|gc\.recentobjectshook|hook\..*)$/is;
 
 // Whole values, never prefixes: anything appended to one would run too.
 const KNOWN_PROGRAMS = new Set([
@@ -229,12 +229,13 @@ function blockerOf({ path: wt, branch, locked, clone }) {
   if (locked) return 'it is locked';
   const op = inProgressOp(wt);
   if (op) return `an operation is in progress (${op})`;
+  // Before status, which would run git inside each submodule under its own config.
+  const modules = submodules(wt);
+  if (modules.length) return `it has checked-out submodules: ${some(modules)}`;
   const dirty = split(git(wt, 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'));
   if (dirty.length) return `it has ${dirty.length} uncommitted change(s)`;
   const hidden = hiddenEdits(wt);
   if (hidden.length) return `git is told to ignore edits to ${some(hidden)}`;
-  const modules = submodules(wt);
-  if (modules.length) return `it has checked-out submodules: ${some(modules)}`;
   const stray = strayCommits(wt, branch);
   if (stray.length) return `commits on no branch: ${some(stray.map(oid => oid.slice(0, 9)))}`;
   const files = onlyHere(wt, clone);
@@ -338,7 +339,7 @@ function say(status, what, why) {
 function fetchError(clone) {
   try {
     refusePrograms(clone);
-    git(clone, 'fetch', '--quiet');
+    git(clone, 'fetch', '--quiet', '--no-recurse-submodules', '--no-auto-maintenance');
     return null;
   } catch (err) {
     return errorText(err);
