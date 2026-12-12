@@ -45,8 +45,22 @@ overrides any skill's own directory or `npm install` steps.
 
 ## Cleanup
 
+A worktree is finished when its branch is merged, not when the session ends: review fixes may
+still need it. Once it merges, run this from outside the worktree:
+
+```bash
+~/.claude/scripts/worktree-prune.js <path> --yes   # no path: every worktree; no --yes: list only
+```
+
+- It removes only a merged, clean worktree that no process is in and that holds no ignored file
+  the main clone lacks. The local branch stays.
+- Your own session is inside it → it answers "in use". Tell me to close the tab and run it after.
+- It kept one over ignored files → show me which files. Never add `--force` or delete them yourself.
+- `install.sh --check` runs it read-only, so a forgotten one warns at session start.
+
+Others:
+
 - `pr-<n>` worktrees: `review-prs --prune`.
-- Pickup worktrees are never auto-pruned: `git worktree remove` once the branch merges.
 - receive-reviews removes its own once the PR closes, if clean and pushed.
 - Herdr workspaces: `herdr worktree remove --workspace <id>` (script-made tabs aren't workspaces).
 

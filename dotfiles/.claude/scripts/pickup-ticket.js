@@ -31,7 +31,7 @@ const {
   run, tryRun, runJson, herdr, canonical, within,
 } = require('./lib/herdr');
 const {
-  git, tryGit, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits,
+  git, tryGit, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits, inProgressOp, shq,
 } = require('./lib/git');
 const { createTab, addClaudeSplit, promptAgent } = require('./lib/agent-tab');
 const { PRESENTATION, REPOS_JSON } = require('./lib/roster');
@@ -42,7 +42,6 @@ const STOPWORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'for', 'of', 'to', 'in', 'on', 'at', 'by', 'from', 'with',
   'into', 'as', 'is', 'are', 'be', 'when', 'every', 'all', 'its', 'it', 'that', 'this',
 ]);
-const IN_PROGRESS_OPS = ['rebase-merge', 'rebase-apply', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_LOG'];
 const CHOICES = ['switch', 'stash', 'wip', 'drop', 'worktree', 'abort'];
 
 class Exit extends Error {
@@ -113,14 +112,6 @@ function ticketBranches(refs, key) {
     found.set(name, entry);
   }
   return [...found.values()];
-}
-
-function shq(value) {
-  return /^[A-Za-z0-9._/@:=+-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
-}
-
-function inProgressOp(dir) {
-  return IN_PROGRESS_OPS.find(p => fs.existsSync(path.resolve(dir, git(dir, 'rev-parse', '--git-path', p))));
 }
 
 function aheadBehind(dir, branch) {

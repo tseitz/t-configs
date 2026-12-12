@@ -68,6 +68,9 @@ one silently, as a "safety" default, or because a skill pulls one in — plan ex
 Carve-out: worktrees my scripts make (`review-prs`, `pickup-ticket`, `receive-reviews`) need
 no per-use approval. Once I approve one, the `worktree` skill has the location and tooling.
 
+**After a worktree's branch merges, clean it up** with `~/.claude/scripts/worktree-prune.js <path>
+--yes`. It checks for unsaved work itself and needs no approval.
+
 ### B. Branch: personal → default branch; work → feature branch
 
 | Repo | Where I commit |

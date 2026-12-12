@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { run, tryRun, ROOT } = require('./herdr');
@@ -14,14 +15,25 @@ function worktreePath(repo, branch) {
   return path.join(ROOT, repo, branch.toLowerCase().replace(/\//g, '-'));
 }
 
+const IN_PROGRESS_OPS = ['rebase-merge', 'rebase-apply', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'sequencer', 'BISECT_LOG'];
+
 function worktreeBranches(clone) {
   const list = [];
   let current = null;
   for (const line of git(clone, 'worktree', 'list', '--porcelain').split('\n')) {
-    if (line.startsWith('worktree ')) list.push(current = { path: line.slice('worktree '.length), branch: null });
+    if (line.startsWith('worktree ')) list.push(current = { path: line.slice('worktree '.length), branch: null, locked: false });
     else if (line.startsWith('branch refs/heads/') && current) current.branch = line.slice('branch refs/heads/'.length);
+    else if (/^locked\b/.test(line) && current) current.locked = true;
   }
   return list;
+}
+
+function shq(value) {
+  return /^[A-Za-z0-9._/@:=+-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+function inProgressOp(dir) {
+  return IN_PROGRESS_OPS.find(p => fs.existsSync(path.resolve(dir, git(dir, 'rev-parse', '--git-path', p))));
 }
 
 function currentBranch(dir) {
@@ -48,5 +60,5 @@ function foreignCommits(dir, range) {
 }
 
 module.exports = {
-  git, tryGit, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits,
+  git, tryGit, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits, inProgressOp, shq,
 };

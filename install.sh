@@ -853,6 +853,11 @@ step_check_leftovers() {
   return 0
 }
 
+step_check_worktrees() {
+  info "Checking for finished or misplaced git worktrees..."
+  node "$DOTFILES_DIR/.claude/scripts/worktree-prune.js" --check || warn "worktree check failed"
+}
+
 # ------------------------------------------
 # 7. Make zsh the login shell
 # ------------------------------------------
@@ -1151,6 +1156,8 @@ if $CHECK_ONLY; then
   step_symlinks
   echo ""
   step_check_leftovers
+  echo ""
+  step_check_worktrees
   echo ""
   step_check_claude_plugins
   echo ""
