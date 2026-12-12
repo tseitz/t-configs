@@ -138,15 +138,21 @@ function mergedBy(wt, branch, prs = findPrs) {
   return pr ? `PR #${pr.number} merged` : null;
 }
 
+// A name that isn't UTF-8 decodes to one that isn't on disk, which would read as "not there".
+function splitPaths(text) {
+  if (text.includes('\u{fffd}')) throw new Error("a file name here isn't valid UTF-8; look at it by hand");
+  return split(text, '\0');
+}
+
 function hiddenEdits(wt) {
-  return split(git(wt, 'ls-files', '-v', '-z'), '\0')
+  return splitPaths(git(wt, 'ls-files', '-v', '-z'))
     .filter(entry => /^[a-zS] /.test(entry))
     .map(entry => entry.slice(2))
     .filter(file => fs.existsSync(path.join(wt, file)));
 }
 
 function submodules(wt) {
-  return split(git(wt, 'ls-files', '-s', '-z'), '\0')
+  return splitPaths(git(wt, 'ls-files', '-s', '-z'))
     .filter(entry => entry.startsWith('160000 '))
     .map(entry => entry.slice(entry.indexOf('\t') + 1))
     .filter(dir => fs.existsSync(path.join(wt, dir, '.git')));
@@ -175,7 +181,7 @@ function onlyHere(wt, clone) {
   const r = spawnSync('git', [...NO_REPO_PROGRAMS, '-C', wt, 'ls-files', '-oi', '--exclude-standard', '-z'], { encoding: 'utf8', timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT });
   // git skips a folder it can't open with only a warning and exit 0.
   if (r.status !== 0 || r.stderr) throw new Error(`can't list ignored files: ${split(r.stderr || String(r.error))[0]}`);
-  return split(r.stdout, '\0').filter(file => {
+  return splitPaths(r.stdout).filter(file => {
     // A nested repo or worktree: git lists it as one entry and never looks inside.
     if (file.endsWith('/')) return true;
     if (isRebuilt(wt, file) || fs.lstatSync(path.join(wt, file)).isSymbolicLink()) return false;
@@ -236,7 +242,7 @@ function blockerOf({ path: wt, branch, locked, clone }) {
   // Before status, which would run git inside each submodule under its own config.
   const modules = submodules(wt);
   if (modules.length) return `it has checked-out submodules: ${some(modules)}`;
-  const dirty = split(git(wt, 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'));
+  const dirty = split(git(wt, 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=all'));
   if (dirty.length) return `it has ${dirty.length} uncommitted change(s)`;
   const hidden = hiddenEdits(wt);
   if (hidden.length) return `git is told to ignore edits to ${some(hidden)}`;

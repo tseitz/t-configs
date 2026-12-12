@@ -222,6 +222,15 @@ test('a repo whose own config can start a program is never judged', t => {
   assert.ok(!fs.existsSync(ran));
 });
 
+test('a file name that is not UTF-8 is unknown, never finished', t => {
+  const f = merged(t);
+  const entry = Buffer.concat([Buffer.from(`160000 ${sh(f.dir, 'rev-parse', 'HEAD')} 0\tsub`), Buffer.from([0xff, 0x0a])]);
+  execFileSync('git', ['update-index', '--index-info'], { cwd: f.dir, input: entry });
+  const { state, why } = verdictOf(f);
+  assert.strictEqual(state, 'unknown');
+  assert.match(why, /UTF-8/);
+});
+
 test('ignored files block unless rebuilt, linked, or the same in the main clone', t => {
   const f = merged(t);
   put(f.dir, 'node_modules/p/index.js', 'x');
