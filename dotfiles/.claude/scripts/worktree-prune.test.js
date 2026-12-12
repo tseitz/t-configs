@@ -195,7 +195,7 @@ test('judging a worktree never runs a program its repo config names', t => {
 test('a repo whose own config can start a program is never judged', t => {
   const f = merged(t);
   const ran = path.join(f.root, 'ran');
-  for (const key of ['filter.x.clean', 'gpg.program', 'gpg.ssh.program', 'core.sshCommand', 'credential.helper', 'credential.https://x.helper', 'remote.origin.uploadpack', 'protocol.ext.allow', 'gc.recentObjectsHook', 'hook.x.command', 'filter.a\tb.clean', 'filter.a\rb.clean']) {
+  for (const key of ['filter.x.clean', 'gpg.program', 'gpg.ssh.program', 'core.sshCommand', 'credential.helper', 'credential.https://x.helper', 'remote.origin.uploadpack', 'protocol.ext.allow', 'gc.recentObjectsHook', 'hook.x.command', 'lfs.extension.x.clean', 'lfs.customtransfer.x.path', 'lfs.standaloneTransferAgent', 'filter.a\tb.clean', 'filter.a\rb.clean']) {
     sh(f.clone, 'config', key, `touch '${ran}'`);
     const { state, why } = verdictOf(f);
     assert.strictEqual(state, 'unknown', key);
@@ -207,6 +207,11 @@ test('a repo whose own config can start a program is never judged', t => {
     assert.strictEqual(verdictOf(f).state, 'finished', value);
     sh(f.clone, 'config', key, `${value}; touch '${ran}'`);
     assert.strictEqual(verdictOf(f).state, 'unknown', 'a known tool with more appended');
+    sh(f.clone, 'config', '--unset', key);
+  }
+  for (const [key, value] of [['gpg.program', '!/opt/homebrew/bin/gh auth git-credential'], ['filter.x.clean', '"git-crypt" clean'], ['core.sshCommand', '']]) {
+    sh(f.clone, 'config', key, value);
+    assert.strictEqual(verdictOf(f).state, 'unknown', `${key} may not borrow another key's command`);
     sh(f.clone, 'config', '--unset', key);
   }
   put(f.root, 'extra', `[filter "x"]\n\tclean = touch '${ran}'\n`);

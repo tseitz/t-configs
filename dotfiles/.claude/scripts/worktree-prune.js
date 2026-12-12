@@ -55,21 +55,25 @@ function git(dir, ...args) {
 }
 
 // Local settings that make git start a program. hooksPath and fsmonitor are common and switched off above instead.
-const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*|gc\.recentobjectshook|hook\..*)$/is;
+const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*|gc\.recentobjectshook|hook\..*|lfs\.(extension|customtransfer)\..*|lfs\.(.*\.)?standalonetransferagent)$/is;
 
-// Whole values, never prefixes: anything appended to one would run too.
-const KNOWN_PROGRAMS = new Set([
-  '', '!gh auth git-credential', '!/opt/homebrew/bin/gh auth git-credential', '!/usr/bin/gh auth git-credential',
-  '"git-crypt" clean', '"git-crypt" smudge',
-  'git-lfs clean -- %f', 'git-lfs smudge -- %f', 'git-lfs filter-process',
-]);
+// Whole values, and only for their own key: git runs the same text differently elsewhere.
+const KNOWN_PROGRAMS = [
+  [/^credential\.(.*\.)?helper$/is, ['', '!gh auth git-credential', '!/opt/homebrew/bin/gh auth git-credential', '!/usr/bin/gh auth git-credential']],
+  [/^filter\.git-crypt\.clean$/i, ['"git-crypt" clean']],
+  [/^filter\.git-crypt\.smudge$/i, ['"git-crypt" smudge']],
+];
+
+function isKnown(key, value) {
+  return KNOWN_PROGRAMS.some(([keys, values]) => keys.test(key) && values.includes(value));
+}
 
 function refusePrograms(dir) {
   const fields = git(dir, 'config', '--list', '--show-scope', '-z').split('\0');
   const named = fields.flatMap((entry, i) => {
     if (i % 2 === 0 || !['local', 'worktree'].includes(fields[i - 1])) return [];
     const [key, ...value] = entry.split('\n');
-    return PROGRAM_KEYS.test(key) && !KNOWN_PROGRAMS.has(value.join('\n')) ? [key] : [];
+    return PROGRAM_KEYS.test(key) && !isKnown(key, value.join('\n')) ? [key] : [];
   });
   if (named.length) throw new Error(`its own git config can start a program (${some([...new Set(named)])}); look at it by hand`);
 }
