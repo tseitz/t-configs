@@ -36,6 +36,9 @@ const REBUILT_BESIDE = {
 
 const OFFLINE = /error connecting|could not resolve|no such host|dial tcp|timed? ?out|network is unreachable/i;
 
+// --check runs unattended in every clone, and a repo unpacked from an archive brings its own config.
+const NO_REPO_PROGRAMS = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null'];
+
 function exec(cmd, args, opts = {}) {
   return execFileSync(cmd, args, {
     encoding: 'utf8',
@@ -48,7 +51,7 @@ function exec(cmd, args, opts = {}) {
 }
 
 function git(dir, ...args) {
-  return exec('git', ['-C', dir, ...args]);
+  return exec('git', [...NO_REPO_PROGRAMS, '-C', dir, ...args]);
 }
 
 function split(text, separator = '\n') {
@@ -145,7 +148,7 @@ function sameInClone(wt, clone, file) {
 }
 
 function onlyHere(wt, clone) {
-  const r = spawnSync('git', ['-C', wt, 'ls-files', '-oi', '--exclude-standard', '-z'], { encoding: 'utf8', timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT });
+  const r = spawnSync('git', [...NO_REPO_PROGRAMS, '-C', wt, 'ls-files', '-oi', '--exclude-standard', '-z'], { encoding: 'utf8', timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT });
   // git skips a folder it can't open with only a warning and exit 0.
   if (r.status !== 0 || r.stderr) throw new Error(`can't list ignored files: ${split(r.stderr || String(r.error))[0]}`);
   return split(r.stdout, '\0').filter(file => {

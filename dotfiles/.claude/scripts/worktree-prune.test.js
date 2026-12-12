@@ -175,6 +175,18 @@ test('a checked-out submodule blocks, since git would refuse', t => {
   assert.match(verdictOf(f).why, /submodules: sub/);
 });
 
+test('judging a worktree never runs a program its repo config names', t => {
+  const f = merged(t);
+  const ran = path.join(f.root, 'ran');
+  put(f.root, 'evil.sh', `#!/bin/sh\ntouch '${ran}'\n`);
+  fs.chmodSync(path.join(f.root, 'evil.sh'), 0o755);
+  sh(f.clone, 'config', 'core.fsmonitor', path.join(f.root, 'evil.sh'));
+  assert.strictEqual(verdictOf(f).state, 'finished');
+  assert.ok(!fs.existsSync(ran));
+  sh(f.dir, 'status');
+  assert.ok(fs.existsSync(ran), 'plain git status does run it');
+});
+
 test('ignored files block unless rebuilt, linked, or the same in the main clone', t => {
   const f = merged(t);
   put(f.dir, 'node_modules/p/index.js', 'x');
