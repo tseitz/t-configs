@@ -54,6 +54,17 @@ function git(dir, ...args) {
   return exec('git', [...NO_REPO_PROGRAMS, '-C', dir, ...args]);
 }
 
+// Local settings that make git start a program. hooksPath and fsmonitor are common and switched off above instead.
+const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\..*|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*)$/i;
+
+function refusePrograms(dir) {
+  const named = split(git(dir, 'config', '--list', '--show-scope', '--name-only'))
+    .map(line => line.split('\t'))
+    .filter(([scope, key]) => ['local', 'worktree'].includes(scope) && PROGRAM_KEYS.test(key))
+    .map(([, key]) => key);
+  if (named.length) throw new Error(`its own git config can start a program (${some([...new Set(named)])}); look at it by hand`);
+}
+
 function split(text, separator = '\n') {
   return text.split(separator).filter(Boolean);
 }
@@ -228,6 +239,7 @@ function judge(worktree, { prs, processes } = {}) {
   if (!fs.existsSync(wt)) return { state: 'gone', why: 'folder is missing; git worktree prune clears the record' };
   if (!branch) return { state: 'active', why: 'not on a branch' };
   try {
+    refusePrograms(wt);
     const merged = mergedBy(wt, branch, prs);
     if (!merged) return { state: 'active', why: 'not merged' };
     const blocker = blockerOf(worktree);
@@ -316,6 +328,7 @@ function say(status, what, why) {
 
 function fetchError(clone) {
   try {
+    refusePrograms(clone);
     git(clone, 'fetch', '--quiet');
     return null;
   } catch (err) {
@@ -358,7 +371,7 @@ function main(opts) {
   let failed = false;
   for (const wt of chosen) {
     const stale = fetchErrors.get(wt.clone);
-    const { status, why } = stale ? { status: 'failed', why: `fetch: ${stale}` } : settle(wt, opts.yes);
+    const { status, why } = stale ? { status: 'failed', why: `not fetched: ${stale}` } : settle(wt, opts.yes);
     if (status === 'failed') failed = true;
     say(status, wt.path, why);
   }

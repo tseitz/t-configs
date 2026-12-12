@@ -187,6 +187,24 @@ test('judging a worktree never runs a program its repo config names', t => {
   assert.ok(fs.existsSync(ran), 'plain git status does run it');
 });
 
+test('a repo whose own config can start a program is never judged', t => {
+  const f = merged(t);
+  const ran = path.join(f.root, 'ran');
+  for (const key of ['filter.x.clean', 'gpg.program', 'gpg.ssh.program', 'core.sshCommand', 'credential.helper', 'credential.https://x.helper', 'remote.origin.uploadpack', 'protocol.ext.allow']) {
+    sh(f.clone, 'config', key, `touch '${ran}'`);
+    const { state, why } = verdictOf(f);
+    assert.strictEqual(state, 'unknown', key);
+    assert.match(why, /can start a program/);
+    sh(f.clone, 'config', '--unset', key);
+  }
+  put(f.root, 'extra', `[filter "x"]\n\tclean = touch '${ran}'\n`);
+  sh(f.clone, 'config', 'include.path', path.join(f.root, 'extra'));
+  assert.strictEqual(verdictOf(f).state, 'unknown', 'through an include');
+  sh(f.clone, 'config', '--unset', 'include.path');
+  assert.strictEqual(verdictOf(f).state, 'finished');
+  assert.ok(!fs.existsSync(ran));
+});
+
 test('ignored files block unless rebuilt, linked, or the same in the main clone', t => {
   const f = merged(t);
   put(f.dir, 'node_modules/p/index.js', 'x');
