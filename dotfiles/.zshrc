@@ -171,3 +171,13 @@ alias c="claude"             # Omarchy: opencode --auto
 [ -f "$dotfiles_path/.zshrc-local" ] && source "$dotfiles_path/.zshrc-local"
 
 [ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
+
+# >>> grok installer >>>
+# This file syncs to machines without Grok.
+if [ -d "$HOME/.grok/bin" ]; then
+  export PATH="$HOME/.grok/bin:$PATH"
+  fpath=(~/.grok/completions/zsh $fpath)
+  autoload -Uz compinit && compinit -C
+  if [[ -s ~/.grok/completions/zsh/_gork ]] && (( ${+functions[compdef]} )); then autoload -Uz _gork && compdef _gork gork; fi
+fi
+# <<< grok installer <<<

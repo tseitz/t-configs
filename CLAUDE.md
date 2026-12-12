@@ -56,8 +56,8 @@ syncs before editing anything under `~/.claude/`:
 - **Work-only config lives in `settings.work.json`, gated on a marker.** Work plugins
   (Atlassian, the `presentation-skills` and `inmarket-skills` sets) and their marketplaces
   are in `~/t-configs/dotfiles/.claude/settings.work.json`, which applies **only** on a
-  machine carrying `dotfiles/.work-machine`. Create the marker with `./install.sh --work`
-  once; it is sticky and gitignored. The base is then merged with the work overlay at seed
+  work machine: one carrying `dotfiles/.work-machine` (or `~/Code/presentation`). Create the
+  marker with `./install.sh --work` once; it is sticky and gitignored. The base is then merged with the work overlay at seed
   time, and `settings-drift.js` reads both, so a work plugin is not drift on a work machine
   and not wanted on a personal one.
   - Work-ness is **not** inferred from `.gitconfig-work`. `install.sh` seeds that file with a
@@ -75,6 +75,17 @@ syncs before editing anything under `~/.claude/`:
   somewhere else, and because it was gitignored a fresh clone never had it at all.
   `settings-drift.js` compares plugin **keys** but never their values, so a plugin toggled
   off here on purpose is not switched back on by a sync.
+- **Personal-only skills go in `dotfiles/.agents/skills-personal/`.** `install.sh` links them into
+  `~/.claude/skills` on a personal machine and removes those links on a work one. Everything in
+  `skills/` reaches both. A machine counts as work if it has the marker *or* `~/Code/presentation`,
+  so a forgotten marker does not hand it the personal set.
+- **Grok is personal-only and reads the Claude setup live** (CLAUDE.md, skills, plugins, hooks,
+  MCP servers), so don't port things to it. Only its exceptions live here: `WANTED` in
+  `scripts/grok-config.js`, merged into `~/.grok/config.toml` by `install.sh` step 13 and checked by
+  `--check`. It blocks named MCP servers; any other server added to Claude reaches Grok too.
+  - **Leave Grok's "import Claude settings" prompt alone.** Accepting *or* dismissing it stops Grok
+    following `enabledPlugins`.
+  - Grok-only skills go in `~/.grok/skills`.
 - **There are TWO work/personal axes, and picking the wrong one is the usual mistake.**
   `.work-machine` above is the *machine* axis: it answers "what does this machine have
   installed" (plugins, packages, credentials), which cannot be directory-scoped. The

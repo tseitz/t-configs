@@ -111,13 +111,18 @@ function mergeDeep(base, overlay) {
   return out;
 }
 
+/** Same test as is_work_machine in install.sh. */
+function isWorkMachine() {
+  const marker = path.join(path.dirname(repoClaudeDir()), ".work-machine");
+  return fs.existsSync(marker) || fs.existsSync(path.join(os.homedir(), "Code", "presentation"));
+}
+
 /** The baseline this machine should match: settings.base.json, plus
  *  settings.work.json with the work marker, else settings.personal.json. */
 function readBaseline() {
   const claudeDir = repoClaudeDir();
   const base = readJson(path.join(claudeDir, "settings.base.json"));
-  const marker = path.join(path.dirname(claudeDir), ".work-machine");
-  const overlay = fs.existsSync(marker) ? "settings.work.json" : "settings.personal.json";
+  const overlay = isWorkMachine() ? "settings.work.json" : "settings.personal.json";
   try {
     return mergeDeep(base, readJson(path.join(claudeDir, overlay)));
   } catch {
@@ -256,11 +261,15 @@ function skillLinkProblems() {
     }
 
     const liveSkills = path.join(home, ".claude", "skills");
-    const missing = fs
-      .readdirSync(repoSkills, { withFileTypes: true })
-      .filter((e) => !e.name.startsWith("."))
-      .filter((e) => fs.statSync(path.join(repoSkills, e.name), { throwIfNoEntry: false })?.isDirectory())
-      .map((e) => e.name)
+    const personalSkills = path.join(repoAgents, "skills-personal");
+    const sources = [repoSkills, ...(!isWorkMachine() && fs.existsSync(personalSkills) ? [personalSkills] : [])];
+    const missing = sources
+      .flatMap((dir) =>
+        fs
+          .readdirSync(dir)
+          .filter((name) => !name.startsWith("."))
+          .filter((name) => fs.statSync(path.join(dir, name), { throwIfNoEntry: false })?.isDirectory())
+      )
       .filter((name) => !resolves(path.join(liveSkills, name)));
     if (missing.length) {
       out.push({ title: "skills with no link in ~/.claude/skills", items: missing, fix: "./install.sh --links" });

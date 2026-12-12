@@ -95,7 +95,9 @@ done
 # business. Sticky, so --work is a one-time flag rather than something to
 # remember on every run.
 WORK_MARKER="$DOTFILES_DIR/.work-machine"
-is_work_machine() { [ -f "$WORK_MARKER" ]; }
+# The work root counts too: without the marker a work machine would be treated as
+# personal and get the personal-only tools.
+is_work_machine() { [ -f "$WORK_MARKER" ] || [ -d "$HOME/Code/presentation" ]; }
 
 # Role overlay: plugins and marketplaces for this machine's role only. Work gets
 # settings.work.json; personal gets settings.personal.json, which the work
@@ -665,6 +667,20 @@ step_symlinks() {
   # would replace a per-file link with a real file.
   create_symlink "$DOTFILES_DIR/.agents"          "$HOME/.agents"
   link_dir_contents "$DOTFILES_DIR/.agents/skills" "$HOME/.claude/skills"
+  if is_work_machine; then
+    local personal_link
+    for personal_link in "$HOME/.claude/skills"/*; do
+      [[ "$(readlink "$personal_link" || true)" == "$DOTFILES_DIR/.agents/skills-personal/"* ]] || continue
+      if $CHECK_ONLY; then
+        warn "personal skill linked on a work machine: $personal_link"
+      else
+        rm "$personal_link"
+        info "removed personal skill link: $personal_link"
+      fi
+    done
+  else
+    link_dir_contents "$DOTFILES_DIR/.agents/skills-personal" "$HOME/.claude/skills"
+  fi
   # Gitignored work skills survive a pull in the old dir, where nothing links them.
   if [ -d "$DOTFILES_DIR/.claude/skills" ] && [ -n "$(ls -A "$DOTFILES_DIR/.claude/skills")" ]; then
     warn "skills left in dotfiles/.claude/skills, invisible to Claude — move them to dotfiles/.agents/skills/:"
@@ -1092,6 +1108,29 @@ step_launch_agents() {
 }
 
 # ------------------------------------------
+# 13. Grok (personal machines only)
+# ------------------------------------------
+step_grok() {
+  if is_work_machine; then
+    if [ -d "$HOME/.grok" ] || command -v grok &>/dev/null; then
+      warn "Grok is personal-only but is on this work machine — remove it and ~/.grok"
+    else
+      success "work machine — no Grok"
+    fi
+    return 0
+  fi
+  if [ ! -d "$HOME/.grok" ]; then
+    info "Grok not installed — skipping its config"
+    return 0
+  fi
+  if $CHECK_ONLY; then
+    node "$DOTFILES_DIR/.claude/scripts/grok-config.js" --check || true
+  else
+    node "$DOTFILES_DIR/.claude/scripts/grok-config.js" --apply
+  fi
+}
+
+# ------------------------------------------
 # Run steps
 # ------------------------------------------
 # --links: symlinks only. step_symlinks prints its own summary.
@@ -1119,6 +1158,8 @@ if $CHECK_ONLY; then
   echo ""
   step_launch_agents
   echo ""
+  step_grok
+  echo ""
   # settings.json is machine-owned, so --check only reports; --sync-lists applies.
   node "$DOTFILES_DIR/.claude/scripts/settings-drift.js" --check || true
   echo ""
@@ -1145,6 +1186,7 @@ run_step "9. Install Claude Code plugins"  step_claude_plugins
 run_step "10. Machine-local overrides"     step_local_overrides
 run_step "11. Default apps per file type"  step_default_apps
 run_step "12. Work LaunchAgents"           step_launch_agents
+run_step "13. Grok config"                 step_grok
 
 # ------------------------------------------
 # Done!

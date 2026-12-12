@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
+    "grok-build@xai-grok-build": true,
     "svelte@svelte": true
   },
   "extraKnownMarketplaces": {
@@ -7,6 +8,12 @@
       "source": {
         "source": "github",
         "repo": "sveltejs/ai-tools"
+      }
+    },
+    "xai-grok-build": {
+      "source": {
+        "source": "github",
+        "repo": "xai-org/grok-build-plugin-cc"
       }
     }
   }
