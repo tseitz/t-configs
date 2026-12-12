@@ -255,17 +255,6 @@
       {
         "hooks" : [
           {
-            "async" : true,
-            "command" : "~\/.claude\/scripts\/hooks\/desktop-notify.js",
-            "timeout" : 10,
-            "type" : "command"
-          }
-        ],
-        "matcher" : "*"
-      },
-      {
-        "hooks" : [
-          {
             "command" : "__claudebar_hook() { PORT=$(cat \"$HOME\/.claude\/claudebar-hook-port\" 2>\/dev\/null || echo 19847); cat | curl -s -X POST \"http:\/\/localhost:${PORT}\/hook\" -H 'Content-Type: application\/json' -d @- > \/dev\/null 2>&1 & }; __claudebar_hook",
             "type" : "command"
           }
