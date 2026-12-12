@@ -55,13 +55,22 @@ function git(dir, ...args) {
 }
 
 // Local settings that make git start a program. hooksPath and fsmonitor are common and switched off above instead.
-const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\..*|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*)$/i;
+const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*)$/i;
+
+// Whole values, never prefixes: anything appended to one would run too.
+const KNOWN_PROGRAMS = new Set([
+  '', '!gh auth git-credential', '!/opt/homebrew/bin/gh auth git-credential', '!/usr/bin/gh auth git-credential',
+  '"git-crypt" clean', '"git-crypt" smudge',
+  'git-lfs clean -- %f', 'git-lfs smudge -- %f', 'git-lfs filter-process',
+]);
 
 function refusePrograms(dir) {
-  const named = split(git(dir, 'config', '--list', '--show-scope', '--name-only'))
-    .map(line => line.split('\t'))
-    .filter(([scope, key]) => ['local', 'worktree'].includes(scope) && PROGRAM_KEYS.test(key))
-    .map(([, key]) => key);
+  const fields = git(dir, 'config', '--list', '--show-scope', '-z').split('\0');
+  const named = fields.flatMap((entry, i) => {
+    if (i % 2 === 0 || !['local', 'worktree'].includes(fields[i - 1])) return [];
+    const [key, ...value] = entry.split('\n');
+    return PROGRAM_KEYS.test(key) && !KNOWN_PROGRAMS.has(value.join('\n')) ? [key] : [];
+  });
   if (named.length) throw new Error(`its own git config can start a program (${some([...new Set(named)])}); look at it by hand`);
 }
 
@@ -395,4 +404,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { judge, remove, findClones, linkedWorktrees, checkLines, parseArgs, isRebuilt, usersOf };
+module.exports = { judge, remove, findClones, linkedWorktrees, checkLines, parseArgs, isRebuilt, usersOf, refusePrograms };

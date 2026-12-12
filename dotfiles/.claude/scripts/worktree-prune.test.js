@@ -197,6 +197,13 @@ test('a repo whose own config can start a program is never judged', t => {
     assert.match(why, /can start a program/);
     sh(f.clone, 'config', '--unset', key);
   }
+  for (const [key, value] of [['credential.https://github.com.helper', '!gh auth git-credential'], ['filter.git-crypt.clean', '"git-crypt" clean']]) {
+    sh(f.clone, 'config', key, value);
+    assert.strictEqual(verdictOf(f).state, 'finished', value);
+    sh(f.clone, 'config', key, `${value}; touch '${ran}'`);
+    assert.strictEqual(verdictOf(f).state, 'unknown', 'a known tool with more appended');
+    sh(f.clone, 'config', '--unset', key);
+  }
   put(f.root, 'extra', `[filter "x"]\n\tclean = touch '${ran}'\n`);
   sh(f.clone, 'config', 'include.path', path.join(f.root, 'extra'));
   assert.strictEqual(verdictOf(f).state, 'unknown', 'through an include');
