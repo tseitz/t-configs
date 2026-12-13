@@ -421,5 +421,6 @@
     "defaultMode" : "auto"
   },
   "tui" : "fullscreen",
-  "wheelScrollAccelerationEnabled" : false
+  "wheelScrollAccelerationEnabled" : false,
+  "feedbackDrafts" : "off"
 }
