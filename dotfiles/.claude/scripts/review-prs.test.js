@@ -172,3 +172,22 @@ test('skips: only ones needing attention, notified once per reason', () => {
   assert.deepStrictEqual(newSkips([clone], { [clone.label]: clone.why }), []);
   assert.deepStrictEqual(newSkips([clone], { [clone.label]: 'something else' }), [clone]);
 });
+
+test('re-review: only a single idle or done Claude in the tab gets prompted', () => {
+  const { rereviewTarget } = require('./review-prs');
+  const pane = (id, status, agent = 'claude') => ({ pane_id: id, tab_id: 't', agent, agent_status: status });
+  const ctx = panes => ({ panes });
+  assert.deepStrictEqual(rereviewTarget(ctx([pane('n', 'unknown', null), pane('c', 'done')]), 't'), { pane: 'c' });
+  assert.deepStrictEqual(rereviewTarget(ctx([pane('c', 'idle')]), 't'), { pane: 'c' });
+  for (const s of ['working', 'blocked', 'unknown']) assert.ok(!rereviewTarget(ctx([pane('c', s)]), 't').pane, s);
+  assert.ok(!rereviewTarget(ctx([]), 't').pane);
+  assert.ok(!rereviewTarget(ctx([pane('a', 'idle'), pane('b', 'idle')]), 't').pane);
+});
+
+test('re-review prompt: incremental after a plain push, full after a rewrite', () => {
+  const { rereviewPrompt } = require('./review-prs');
+  const a = 'a'.repeat(40);
+  const b = 'b'.repeat(40);
+  assert.match(rereviewPrompt(a, b, true), /^\/team-pr-review:team-pr-review .*git diff a{40}\.\.HEAD/);
+  assert.match(rereviewPrompt(a, b, false), /whole PR again/);
+});

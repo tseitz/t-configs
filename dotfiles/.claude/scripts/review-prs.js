@@ -219,6 +219,20 @@ function tabIsWorking(ctx, tabId) {
   return ctx.panes.some(p => p.tab_id === tabId && p.agent_status === 'working');
 }
 
+function rereviewTarget(ctx, tabId) {
+  const claudes = ctx.panes.filter(p => p.tab_id === tabId && p.agent === 'claude');
+  if (claudes.length !== 1) return { why: `${claudes.length} Claude panes in the tab` };
+  const [pane] = claudes;
+  if (!['idle', 'done'].includes(pane.agent_status)) return { why: `its Claude is ${pane.agent_status}` };
+  return { pane: pane.pane_id };
+}
+
+function rereviewPrompt(oldHead, newHead, ancestor) {
+  return ancestor
+    ? `${REVIEW_PROMPT} The author pushed ${oldHead.slice(0, 7)} → ${newHead.slice(0, 7)}. Review only what changed since your last pass (git diff ${oldHead}..HEAD), and say which of your earlier findings it resolves.`
+    : `${REVIEW_PROMPT} The author rewrote the branch (${oldHead.slice(0, 7)} → ${newHead.slice(0, 7)}), so review the whole PR again and say which of your earlier findings still stand.`;
+}
+
 function agentName(repo, number) {
   return `${repo}-${number}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 32);
 }
@@ -666,6 +680,19 @@ function openTab(ctx, s, opts) {
   }
 }
 
+function rereview(ctx, tabId, s, oldHead, newHead, opts) {
+  const manual = 'worktree moved under an open tab — :DiffviewRefresh in nvim, re-run the review';
+  if (!opts.review) return manual;
+  if (s.claudeFiles.length) return `${manual} (not prompted: the PR changes Claude config)`;
+  const target = rereviewTarget(ctx, tabId);
+  if (!target.pane) return `${manual} (not prompted: ${target.why})`;
+  const ancestor = tryRun('git', ['-C', s.wt, 'merge-base', '--is-ancestor', oldHead, newHead]).ok;
+  const sent = promptAgent(target.pane, rereviewPrompt(oldHead, newHead, ancestor));
+  return sent.ok
+    ? `re-review of the new commits running — :DiffviewRefresh in nvim`
+    : `${manual} (prompt not confirmed: ${sent.err})`;
+}
+
 function labelOf(pr) {
   return `${pr.repo}#${pr.number}`;
 }
@@ -751,10 +778,10 @@ function syncPr(pr, ctx, roster, opts) {
       const renamed = tryRun('herdr', ['tab', 'rename', tabId, s.label]);
       if (!renamed.ok) s.notes.push(`tab not renamed to ${s.label}: ${renamed.err}`);
     }
-    if (status === 'updated') s.notes.push('worktree moved under an open tab — :DiffviewRefresh in nvim, re-run the review');
     if (s.claudeFiles.length) {
       s.notes.push(`PR changes ${s.claudeFiles.join(', ')} — read those before (re)starting Claude in this tab`);
     }
+    if (status === 'updated') s.notes.push(rereview(ctx, tabId, s, head, view.headRefOid, opts));
   } else {
     openTab(ctx, s, opts);
     s.notes.push(`opened tab ${s.label}`);
@@ -929,5 +956,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  needsAttention, newSkips, npmLockProblems, pnpmLockProblems, parseYamlLock, offRegistrySpecs, changedFiles, matchesAny, within, reviewTier, floorTier, triageRules, parseTriage, TIER_ARGS, installGate, jiraKey, reviewSettings, MISE_SENSITIVE, MISE_VERSION_FILE, CLAUDE_CONFIG, PM_CONFIG, NO_HOOKS,
+  needsAttention, newSkips, rereviewTarget, rereviewPrompt, npmLockProblems, pnpmLockProblems, parseYamlLock, offRegistrySpecs, changedFiles, matchesAny, within, reviewTier, floorTier, triageRules, parseTriage, TIER_ARGS, installGate, jiraKey, reviewSettings, MISE_SENSITIVE, MISE_VERSION_FILE, CLAUDE_CONFIG, PM_CONFIG, NO_HOOKS,
 };

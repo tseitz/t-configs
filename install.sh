@@ -992,7 +992,7 @@ step_default_apps() {
 # ------------------------------------------
 # 12. Work LaunchAgents (macOS, work machine)
 # ------------------------------------------
-LAUNCH_JOBS=("review-prs|review-prs.js|1800|--prune" "receive-reviews|receive-reviews.js|600|" "review-sla|review-sla.js|900|")
+LAUNCH_JOBS=("review-prs|review-prs.js|600|--prune" "receive-reviews|receive-reviews.js|600|" "review-sla|review-sla.js|900|")
 
 launch_plist_path() { echo "$HOME/Library/LaunchAgents/dev.tseitz.$1.plist"; }
 
