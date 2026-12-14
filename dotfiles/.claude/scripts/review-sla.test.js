@@ -129,7 +129,7 @@ test('message: title, lines, body-only pending', () => {
   ];
   const m = message(o, p);
   assert.strictEqual(m.title, 'Review SLA: 1 over 4h, 2 unposted');
-  assert.deepStrictEqual(m.body.split('\n'), ['lci-dashboard-frontend#697 5h10m', 'mim-dashboard#665 pending 2 comments', 'repo-a#9 pending review']);
+  assert.deepStrictEqual(m.body.split('\n'), ['lci-dashboard-frontend#697 5h10m', 'mim-dashboard#665 pending 2 comments', 'repo-a#9 pending summary, no inline comments (Review changes box)']);
 });
 
 test('message: caps at 5 lines plus a +N more', () => {

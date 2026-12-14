@@ -93,7 +93,7 @@ function stalePending(pulls, now) {
 }
 
 function pendingLabel(comments) {
-  return comments ? `pending ${comments} comment${comments === 1 ? '' : 's'}` : 'pending review';
+  return comments ? `pending ${comments} comment${comments === 1 ? '' : 's'}` : 'pending summary, no inline comments (Review changes box)';
 }
 
 function message(overdueList, pendingList) {
