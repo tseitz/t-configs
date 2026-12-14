@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "AWS VPN Tab Closer",
+  "version": "1.0.0",
+  "description": "Closes the AWS VPN Client \"Authentication successful\" tab once it loads.",
+  "host_permissions": ["http://127.0.0.1:35001/*"],
+  "background": { "service_worker": "background.js" }
+}
