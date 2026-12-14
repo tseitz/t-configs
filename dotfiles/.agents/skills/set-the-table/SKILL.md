@@ -24,6 +24,8 @@ fetch a URL, or change a file goes in the brief as a flag.
 - **Ticket** — `acli jira workitem view <KEY> --fields '*all' --json`. Description, Acceptance
   Criteria (`customfield_13336`), every comment (newest last — later comments overrule the
   description), issue links, parent, status, assignee.
+- **Subtasks** — `.fields.subtasks` in that same JSON. Read each one in full, like the ticket.
+  They often hold the real scope and their own decisions, and they drift from the parent.
 - **Epic** — the parent. Its description carries the PRD (sometimes labelled `ARD:`) and
   `Plan:` as Confluence links. Page id is the number after `/pages/`. Read each with
   `acli confluence page view --id <id> --body-format storage --json` (body is XHTML at
@@ -34,7 +36,7 @@ fetch a URL, or change a file goes in the brief as a flag.
   comments only where it touches this ticket's data path or design.
 - **Linked tickets** — summary and status of each; full read for `blocks` / `is blocked by`.
 - **PRs** — `gh search prs <KEY> --owner NinthDecimal --owner ThinkNear --json repository,number,title,state,url`,
-  plus the PRs of any sibling this ticket depends on.
+  plus the PRs of each subtask and of any sibling this ticket depends on.
 - **Code** — orientation only: a handful of greps and reads to name where the work lands
   (entry points, the module that owns the behaviour). Stop at the first clear landing spot;
   the full scout belongs to `pre-implementation-review`.
