@@ -756,7 +756,7 @@ function syncPr(pr, ctx, roster, opts) {
       s.tier = floorTier(triaged.tier, size.tier);
       s.notes.push(s.tier === triaged.tier
         ? `tier: ${s.tier} (${triaged.why})`
-        : `tier: ${s.tier} (triage said ${triaged.tier}: ${triaged.why}; size floor: ${size.why})`);
+        : `tier: ${s.tier} (triage said ${triaged.tier}: ${triaged.why}; size bump: ${size.why})`);
     } catch (err) {
       s.notes.push(`tier: ${size.tier} (size fallback: ${err.message.split('\n')[0]}; ${size.why})`);
     }
