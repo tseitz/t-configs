@@ -6,11 +6,11 @@ rel=skills/team-pr-review/scripts/ticket-context.mjs
 candidates=("$HOME/Code/presentation/plugins/team-pr-review/$rel")
 installed="$HOME/.claude/plugins/installed_plugins.json"
 if [ -r "$installed" ] && command -v jq >/dev/null; then
-  root="$(jq -r '.plugins["team-pr-review@presentation-skills"][0].installPath // empty' "$installed")"
-  [ -n "$root" ] && candidates+=("$root/$rel")
+  root="$(jq -r '.plugins["team-pr-review@presentation-skills"][0].installPath // empty' "$installed" 2>/dev/null || true)"
+  if [ -n "$root" ]; then candidates+=("$root/$rel"); fi
 fi
 for c in "${candidates[@]}"; do
-  [ -f "$c" ] && exec node "$c" "$@"
+  if [ -f "$c" ]; then exec node "$c" "$@"; fi
 done
-echo "ticket-context.mjs not found (presentation-workspace PR #31 unmerged, or another branch checked out?) — looked in: ${candidates[*]}" >&2
+echo "ticket-context.mjs not found in: ${candidates[*]}" >&2
 exit 3

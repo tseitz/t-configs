@@ -9,8 +9,9 @@ argument-hint: "<TICKET-KEY | Jira URL>"
 Context, not a plan. The brief leaves Tegan ready to talk the ticket through or start
 `pre-implementation-review` — and stops there. No plan, no tasks, no code.
 
-Work from the repo the ticket lands in (the session's cwd). Jira and Confluence go through
-`acli`; the Atlassian MCP only for what `acli` can't do, since it can hang for minutes.
+Work from the repo the ticket lands in (the session's cwd). Jira goes through `acli`, the epic's
+Confluence pages through `ticket-context`; the Atlassian MCP only for what neither can do, since
+it can hang for minutes.
 
 ## 1. Gather
 
@@ -26,12 +27,11 @@ fetch a URL, or change a file goes in the brief as a flag.
   description), issue links, parent, status, assignee.
 - **Subtasks** — `.fields.subtasks` in that same JSON. Read each one in full, like the ticket.
   They often hold the real scope and their own decisions, and they drift from the parent.
-- **Epic** — the parent, with its PRD and plan: `~/.claude/scripts/ticket-context <KEY>`
-  (contract and the read-or-missing rule: "Plans dir" in
-  `~/.claude/skills/pre-implementation-review/execution.md`). Read the `prd=`, `plan=` and
-  `other=` files it caches; a `doc=` (Google Doc) stands in for a missing PRD or plan; list
-  `link=` URLs, never fetch them. Keep only what bears on this ticket: its goal, its slice of
-  scope, decisions already made about it. The brief's Sources give each page's cached path.
+- **Epic** — the parent, with its PRD and plan: run `~/.claude/scripts/ticket-context <KEY>`
+  and read what it caches, per "Plans dir" in
+  `~/.claude/skills/pre-implementation-review/execution.md` (what counts as read or missing).
+  Keep only what bears on this ticket: its goal, its slice of scope, decisions already made
+  about it. Sources list each page's cached path.
 - **Siblings** — `acli jira workitem search --jql 'parent = <EPIC>' --fields 'key,summary,status,assignee' --json`.
   Which are done, in flight, or this ticket depends on. Read a sibling's description or
   comments only where it touches this ticket's data path or design.

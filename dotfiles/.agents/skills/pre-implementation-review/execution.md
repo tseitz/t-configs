@@ -29,11 +29,12 @@ lost when a worktree is pruned.
   append `/.claude/plans/` to the file `git rev-parse --git-path info/exclude` prints.
 - **Epic PRD and plan** (work): `~/.claude/scripts/ticket-context <KEY>` caches them under
   `epics/<EPIC>/` in the work plans dir, refetching only when the Confluence page changed. It
-  prints `key=value` lines; `--help` has the contract. Count a page as read only when its
+  prints `key=value` lines; `--help` has the contract. Run it unsandboxed (acli needs the
+  network and the keychain). Count a page as read only when its
   `prd=`/`plan=`/`other=` path is non-empty **and the file exists** — exit 0 also covers no
   epic, no page and unreadable pages. Otherwise it is missing, with any `warning=` line.
   `doc=` links may stand in for a missing PRD/plan; `link=` URLs are listed, never fetched.
-  Exit 1 or 3 → missing, with the stderr line.
+  Any non-zero exit → missing, with its stderr line.
 
 ## Routing — per task, not per plan
 

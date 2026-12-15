@@ -23,20 +23,22 @@
 vim.keymap.set("v", "J", ":m '>+1<cr>gv=gv", { desc = "Move selection down" })
 vim.keymap.set("v", "K", ":m '<-2<cr>gv=gv", { desc = "Move selection up" })
 
--- Plan docs from the pre-implementation-review skill. Both flags are needed, not one:
--- .claude/ is a dotfile AND the plans dir is gitignored, so either filter alone still
+-- Plan docs from the pre-implementation-review skill. Work repos share the workspace's plans
+-- dir (T_WORK is exported by .zshrc), personal repos keep their own. Both flags are needed,
+-- not one: .claude/ is a dotfile AND the plans dir is gitignored, so either filter alone still
 -- hides them. The picker's own <A-h>/<A-i> toggle the same two.
 vim.keymap.set("n", "<leader>fp", function()
-  local dir = vim.fn.getcwd() .. "/.claude/plans"
+  local dir = vim.env.T_WORK and vim.fn.expand("~/Code/presentation/.claude/plans")
+    or vim.fn.getcwd() .. "/.claude/plans"
   if vim.fn.isdirectory(dir) == 0 then
-    vim.notify("No .claude/plans in " .. vim.fn.getcwd(), vim.log.levels.WARN)
+    vim.notify("No plans dir at " .. dir, vim.log.levels.WARN)
     return
   end
   Snacks.picker.files({ cwd = dir, hidden = true, ignored = true })
 end, { desc = "Find plan" })
 
--- Dotfiles and gitignored files are both shown: every repo keeps plans and lessons in
--- .claude/, which is hidden AND (for plans/) gitignored. Dependency and cache folders are
+-- Dotfiles and gitignored files are both shown: repos keep lessons (and personal repos plans)
+-- in .claude/, which is hidden AND (for plans/) gitignored. Dependency and cache folders are
 -- excluded so they don't bury everything else. <A-h> and <A-i> still toggle each filter.
 local IGNORED_BUT_NOISY = {
   "node_modules", ".venv", "venv", "__pycache__", ".git", "dist", "build", "coverage",
