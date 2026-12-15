@@ -10,7 +10,7 @@
  * Usage:
  *   pickup-ticket.js <KEY | Jira URL> [flags]
  *
- *   --repo <name>          skip component matching
+ *   --repo <name>          skip component matching; presentation-workspace is the workspace repo itself
  *   --branch <name>        use this branch (skips the multi-match prompt)
  *   --trust-branch         build on commits by others without asking (their install scripts run)
  *   --where clone|worktree switch the main clone, or add a worktree under ~/Code/worktrees
@@ -43,6 +43,8 @@ const STOPWORDS = new Set([
   'into', 'as', 'is', 'are', 'be', 'when', 'every', 'all', 'its', 'it', 'that', 'this',
 ]);
 const CHOICES = ['switch', 'stash', 'wip', 'drop', 'worktree', 'abort'];
+// Not in repos.json: the roster lists the repos nested inside it.
+const WORKSPACE = { name: 'presentation-workspace', dir: PRESENTATION, workspace: true };
 
 class Exit extends Error {
   constructor(code, message) {
@@ -92,6 +94,15 @@ function branchName(summary, type, key) {
     .filter(w => w && !STOPWORDS.has(w))
     .slice(0, 5);
   return `${type === 'Bug' ? 'fix' : 'feat'}/${key}${words.length ? `-${words.join('-')}` : ''}`;
+}
+
+function cloneOf(entry) {
+  return entry.dir || path.join(PRESENTATION, entry.name);
+}
+
+// The workspace clone contains every other clone, so a pane in a nested repo isn't using it.
+function usesClone(cwd, clone, nested) {
+  return within(cwd, clone) && !nested.some(n => within(cwd, n));
 }
 
 function matchRepos(componentIds, roster) {
@@ -176,14 +187,14 @@ function fetchTicket(key) {
 
 async function chooseRepo(ticket, roster, opts, ask) {
   if (opts.repo) {
-    const entry = roster.find(r => r.name.toLowerCase() === opts.repo.toLowerCase());
+    const entry = [...roster, WORKSPACE].find(r => r.name.toLowerCase() === opts.repo.toLowerCase());
     if (!entry) throw new Exit(2, `--repo ${opts.repo} is not in repos.json`);
     return { entry, how: '--repo' };
   }
   const matches = matchRepos(ticket.components.map(c => c.id), roster);
   const names = ticket.components.map(c => c.name).join(', ') || 'none';
   if (matches.length === 1) return { entry: matches[0], how: `component ${names}` };
-  const pool = (matches.length ? matches : roster).filter(r => fs.existsSync(path.join(PRESENTATION, r.name, '.git')));
+  const pool = (matches.length ? matches : [WORKSPACE, ...roster]).filter(r => fs.existsSync(path.join(cloneOf(r), '.git')));
   const why = matches.length ? `component ${names} maps to several repos` : `component ${names} maps to no repo`;
   const entry = await ask.choose(`${why} — which repo?`, pool.map(r => ({ label: r.name, value: r })), '--repo');
   return { entry, how: `picked (${why})` };
@@ -207,17 +218,17 @@ async function chooseBranch(clone, ticket, key, opts, ask) {
   return { ...pick, how: pick.local ? 'existing local' : 'existing on origin' };
 }
 
-function cloneUsers(clone) {
+function cloneUsers(clone, nested) {
   const self = process.env.HERDR_PANE_ID;
   const tabs = new Map(herdr('tab', 'list').tabs.map(t => [t.tab_id, t.label]));
   return herdr('pane', 'list').panes
     .filter(p => p.pane_id !== self)
-    .filter(p => [p.cwd, p.foreground_cwd].some(c => c && within(canonical(c), clone)))
+    .filter(p => [p.cwd, p.foreground_cwd].some(c => c && usesClone(canonical(c), clone, nested)))
     .map(p => ({ ...p, tabLabel: tabs.get(p.tab_id) || p.tab_id }));
 }
 
-async function chooseWhere(clone, opts, ask) {
-  const users = cloneUsers(clone);
+async function chooseWhere(clone, nested, opts, ask) {
+  const users = cloneUsers(clone, nested);
   const working = users.some(p => p.agent_status === 'working');
   const dirty = dirtyLines(clone);
   const cur = currentBranch(clone);
@@ -398,19 +409,21 @@ async function decide(opts, ask) {
   const ticket = fetchTicket(key);
   const roster = JSON.parse(fs.readFileSync(REPOS_JSON, 'utf8')).repos;
   const { entry, how } = await chooseRepo(ticket, roster, opts, ask);
-  const clone = canonical(path.join(PRESENTATION, entry.name));
+  const clone = canonical(cloneOf(entry));
   if (!fs.existsSync(path.join(clone, '.git'))) throw new Exit(1, `no clone at ${clone}`);
+  const nested = entry.workspace ? roster.map(r => canonical(cloneOf(r))) : [];
 
   const fetched = tryGit(clone, 'fetch', '--quiet', '--prune', 'origin');
   if (!fetched.ok) throw new Exit(1, `git fetch failed (${fetched.err}) — not branching from stale refs`);
 
-  const plan = { key, ticket, repo: entry.name, repoHow: how, clone, base: entry.baseBranch, notes: [] };
+  const base = entry.workspace ? git(clone, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') : entry.baseBranch;
+  const plan = { key, ticket, repo: entry.name, repoHow: how, clone, base, notes: [] };
   plan.branch = await chooseBranch(clone, ticket, key, opts, ask);
 
   const home = worktreeBranches(clone).find(w => w.branch === plan.branch.name);
   if (home) Object.assign(plan, { choice: 'existing', dir: canonical(home.path) });
   else {
-    Object.assign(plan, await chooseWhere(clone, opts, ask));
+    Object.assign(plan, await chooseWhere(clone, nested, opts, ask));
     plan.dir = plan.choice === 'worktree' ? worktreePath(entry.name, plan.branch.name) : clone;
     if (plan.choice !== 'worktree' && plan.cur && plan.cur !== plan.branch.name) {
       const unpushed = git(clone, 'rev-list', '--count', 'HEAD', '--not', '--remotes=origin');
@@ -508,6 +521,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  parseArgs, parseKey, shq, foreignAuthors, dropSnapshot, branchName, matchRepos, ticketBranches, worktreePath, worktreeBranches,
+  parseArgs, parseKey, shq, foreignAuthors, dropSnapshot, branchName, matchRepos, usesClone, ticketBranches, worktreePath, worktreeBranches,
   currentBranch, inProgressOp, dirtyLines, aheadBehind, park, checkout, preflight, Exit,
 };

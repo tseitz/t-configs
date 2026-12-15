@@ -9,7 +9,7 @@ process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 
 const {
-  parseArgs, parseKey, shq, foreignAuthors, dropSnapshot, branchName, matchRepos, ticketBranches, worktreePath, worktreeBranches,
+  parseArgs, parseKey, shq, foreignAuthors, dropSnapshot, branchName, matchRepos, usesClone, ticketBranches, worktreePath, worktreeBranches,
   currentBranch, inProgressOp, dirtyLines, aheadBehind, park, checkout, preflight,
 } = require('./pickup-ticket');
 
@@ -48,6 +48,15 @@ test('repos match on component id, including one component for several repos', (
   assert.deepStrictEqual(matchRepos(['11869'], roster).map(r => r.name), ['ND-Dashboard']);
   assert.deepStrictEqual(matchRepos([11404], roster).map(r => r.name), ['up-hub', 'unified-platform-hub-api']);
   assert.deepStrictEqual(matchRepos([], roster), []);
+});
+
+test('a pane in a nested repo is not using the workspace clone', () => {
+  const nested = ['/w/ND-Dashboard', '/w/up-hub'];
+  assert.strictEqual(usesClone('/w', '/w', nested), true);
+  assert.strictEqual(usesClone('/w/docs', '/w', nested), true);
+  assert.strictEqual(usesClone('/w/ND-Dashboard/src', '/w', nested), false);
+  assert.strictEqual(usesClone('/w/up-hub-api', '/w', nested), true);
+  assert.strictEqual(usesClone('/elsewhere', '/w', nested), false);
 });
 
 test('ticket branches match the key on a boundary, case-insensitively, deduped across remotes', () => {
