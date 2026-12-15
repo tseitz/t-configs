@@ -27,7 +27,7 @@ vim.keymap.set("v", "K", ":m '<-2<cr>gv=gv", { desc = "Move selection up" })
 -- dir (T_WORK is exported by .zshrc), personal repos keep their own. Both flags are needed,
 -- not one: .claude/ is a dotfile AND the plans dir is gitignored, so either filter alone still
 -- hides them. The picker's own <A-h>/<A-i> toggle the same two.
-vim.keymap.set("n", "<leader>fp", function()
+local function find_plan()
   local dir = vim.env.T_WORK and vim.fn.expand("~/Code/presentation/.claude/plans")
     or vim.fn.getcwd() .. "/.claude/plans"
   if vim.fn.isdirectory(dir) == 0 then
@@ -35,7 +35,7 @@ vim.keymap.set("n", "<leader>fp", function()
     return
   end
   Snacks.picker.files({ cwd = dir, hidden = true, ignored = true })
-end, { desc = "Find plan" })
+end
 
 -- Dotfiles and gitignored files are both shown: repos keep lessons (and personal repos plans)
 -- in .claude/, which is hidden AND (for plans/) gitignored. Dependency and cache folders are
@@ -78,12 +78,13 @@ end
 
 return {
   {
-    -- Keys live in the spec because LazyVim's own <leader>ff is registered by lazy.nvim after
-    -- this file runs, and would win over a plain vim.keymap.set.
+    -- Keys live in the spec because LazyVim's own <leader>ff and <leader>fp (Projects) are
+    -- registered by lazy.nvim after this file runs, and would win over a plain vim.keymap.set.
     "folke/snacks.nvim",
     keys = {
       { "<leader>ff", find_files(true), desc = "Find Files (Root Dir)" },
       { "<leader>fF", find_files(false), desc = "Find Files (cwd)" },
+      { "<leader>fp", find_plan, desc = "Find plan" },
     },
   },
   {
