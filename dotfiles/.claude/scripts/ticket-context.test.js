@@ -6,7 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const WRAPPER = path.join(__dirname, 'ticket-context');
-const REL = 'skills/team-pr-review/scripts/ticket-context.mjs';
+const REL = 'skills/team-pr-review/scripts/ticket-context';
 
 function home(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ticket-context-test-'));
@@ -30,8 +30,8 @@ const plugin = root => JSON.stringify({ plugins: { 'team-pr-review@presentation-
 
 test('the workspace copy wins over the installed plugin, and args pass through', t => {
   const h = home(t);
-  fakeScript(path.join(h, 'Code/presentation/plugins/team-pr-review', REL), 'workspace');
-  fakeScript(path.join(h, 'plugin', REL), 'plugin');
+  fakeScript(path.join(h, 'Code/presentation/plugins/team-pr-review', REL + '.mts'), 'workspace');
+  fakeScript(path.join(h, 'plugin', REL + '.mjs'), 'plugin');
   installed(h, plugin(path.join(h, 'plugin')));
   const r = run(h, ['MF-1', '--workspace', 'x y']);
   assert.strictEqual(r.status, 0);
@@ -40,7 +40,7 @@ test('the workspace copy wins over the installed plugin, and args pass through',
 
 test('no workspace copy → the installed plugin copy', t => {
   const h = home(t);
-  fakeScript(path.join(h, 'plugin', REL), 'plugin');
+  fakeScript(path.join(h, 'plugin', REL + '.mjs'), 'plugin');
   installed(h, plugin(path.join(h, 'plugin')));
   assert.match(run(h, ['MF-1']).stdout, /^plugin/);
 });
@@ -51,6 +51,20 @@ test('neither copy, or an unreadable plugin list → exit 3 with where it looked
     if (body) installed(h, body);
     const r = run(h, ['MF-1']);
     assert.strictEqual(r.status, 3, r.stderr);
-    assert.match(r.stderr, /ticket-context\.mjs not found in: .*Code\/presentation/);
+    assert.match(r.stderr, /ticket-context not found in: .*Code\/presentation.*ticket-context\.mts .*ticket-context\.mjs/);
   }
+});
+
+test('a root with only .mts runs it', t => {
+  const h = home(t);
+  fakeScript(path.join(h, 'plugin', REL + '.mts'), 'mts');
+  installed(h, plugin(path.join(h, 'plugin')));
+  assert.match(run(h, ['MF-1']).stdout, /^mts/);
+});
+
+test('a root with only .mjs still runs it', t => {
+  const h = home(t);
+  fakeScript(path.join(h, 'plugin', REL + '.mjs'), 'mjs');
+  installed(h, plugin(path.join(h, 'plugin')));
+  assert.match(run(h, ['MF-1']).stdout, /^mjs/);
 });

@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Runs presentation-workspace's ticket-context.mjs: the workspace checkout's copy, else the
+# Runs presentation-workspace's ticket-context.mts (or .mjs): the workspace checkout's copy, else the
 # installed team-pr-review plugin's, so a branch switch in the workspace doesn't lose it.
 set -euo pipefail
-rel=skills/team-pr-review/scripts/ticket-context.mjs
-candidates=("$HOME/Code/presentation/plugins/team-pr-review/$rel")
+rel=skills/team-pr-review/scripts/ticket-context
+roots=("$HOME/Code/presentation/plugins/team-pr-review")
 installed="$HOME/.claude/plugins/installed_plugins.json"
 if [ -r "$installed" ] && command -v jq >/dev/null; then
   root="$(jq -r '.plugins["team-pr-review@presentation-skills"][0].installPath // empty' "$installed" 2>/dev/null || true)"
-  if [ -n "$root" ]; then candidates+=("$root/$rel"); fi
+  if [ -n "$root" ]; then roots+=("$root"); fi
 fi
-for c in "${candidates[@]}"; do
-  if [ -f "$c" ]; then exec node "$c" "$@"; fi
+candidates=()
+for r in "${roots[@]}"; do
+  for ext in mts mjs; do
+    c="$r/$rel.$ext"
+    candidates+=("$c")
+    if [ -f "$c" ]; then exec node "$c" "$@"; fi
+  done
 done
-echo "ticket-context.mjs not found in: ${candidates[*]}" >&2
+echo "ticket-context not found in: ${candidates[*]}" >&2
 exit 3
