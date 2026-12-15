@@ -2,11 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { reviewTier } = require('./review-prs');
 
-test('size alone sets the tier, with standard as the floor', () => {
-  assert.strictEqual(reviewTier({ files: ['db/migrate/2026_x.rb'], lines: 3 }).tier, 'standard');
-  assert.strictEqual(reviewTier({ files: ['a.ts'], lines: 400 }).tier, 'standard');
-  assert.strictEqual(reviewTier({ files: ['a.ts'], lines: 401 }).tier, 'heavy');
-  assert.strictEqual(reviewTier({ files: Array.from({ length: 21 }, (_, i) => `f${i}.ts`), lines: 50 }).tier, 'heavy');
+test('size alone sets the tier, with medium as the floor', () => {
+  assert.strictEqual(reviewTier({ files: ['db/migrate/2026_x.rb'], lines: 3 }).tier, 'medium');
+  assert.strictEqual(reviewTier({ files: ['a.ts'], lines: 400 }).tier, 'medium');
+  assert.strictEqual(reviewTier({ files: ['a.ts'], lines: 401 }).tier, 'high');
+  assert.strictEqual(reviewTier({ files: Array.from({ length: 21 }, (_, i) => `f${i}.ts`), lines: 50 }).tier, 'high');
 });
 
 test('npm lock gate passes trunk registries and workspace links, flags every other fetch', () => {
@@ -112,16 +112,16 @@ test('triage output maps to a tier only when every field is valid', () => {
   const { parseTriage, TIER_ARGS } = require('./review-prs');
   const envelope = structured_output => JSON.stringify({ type: 'result', is_error: false, structured_output });
 
-  for (const tier of ['light', 'standard', 'heavy']) {
+  for (const tier of ['low', 'medium', 'high']) {
     const parsed = parseTriage(envelope({ tier, xhigh: false, why: 'x' }));
     assert.strictEqual(parsed.tier, tier);
     assert.ok(TIER_ARGS[parsed.tier]);
   }
-  assert.strictEqual(parseTriage(envelope({ tier: 'heavy', xhigh: true, why: 'x' })).tier, 'heavy-xhigh');
-  assert.strictEqual(parseTriage(envelope({ tier: 'light', xhigh: true, why: 'x' })).tier, 'light');
-  assert.ok(TIER_ARGS['heavy-xhigh']);
+  assert.strictEqual(parseTriage(envelope({ tier: 'high', xhigh: true, why: 'x' })).tier, 'high-xhigh');
+  assert.strictEqual(parseTriage(envelope({ tier: 'low', xhigh: true, why: 'x' })).tier, 'low');
+  assert.ok(TIER_ARGS['high-xhigh']);
 
-  const long = parseTriage(envelope({ tier: 'light', xhigh: false, why: `a\nb ${'c'.repeat(200)}` })).why;
+  const long = parseTriage(envelope({ tier: 'low', xhigh: false, why: `a\nb ${'c'.repeat(200)}` })).why;
   assert.ok(long.length <= 80 && !long.includes('\n'));
 
   for (const bad of [
@@ -129,25 +129,31 @@ test('triage output maps to a tier only when every field is valid', () => {
     JSON.stringify({ is_error: true, result: 'API Error' }),
     JSON.stringify({ is_error: false }),
     envelope({ tier: 'huge', xhigh: false, why: 'x' }),
-    envelope({ tier: 'light', why: 'x' }),
-    envelope({ tier: 'light', xhigh: false }),
+    envelope({ tier: 'heavy', xhigh: false, why: 'x' }),
+    envelope({ tier: 'low', why: 'x' }),
+    envelope({ tier: 'low', xhigh: false }),
   ]) assert.throws(() => parseTriage(bad));
 });
 
-test('triage rules are the skill sizing reference, and a missing or empty one fails', () => {
+test('triage rules are the skill risk and sizing references, and a missing or empty one fails', () => {
   const { triageRules } = require('./review-prs');
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'review-prs-skill-'));
   try {
-    assert.throws(() => triageRules(dir), /sizing reference/);
+    assert.throws(() => triageRules(dir), /RISK\.md reference/);
     fs.mkdirSync(path.join(dir, 'references'));
-    const file = path.join(dir, 'references', 'sizing.md');
-    fs.writeFileSync(file, '  \n\n');
-    assert.throws(() => triageRules(dir), /sizing reference/);
-    fs.writeFileSync(file, '# Sizing\n\n## Tiers\nHeavy when…\n');
-    assert.strictEqual(triageRules(dir), '# Sizing\n\n## Tiers\nHeavy when…');
+    const sizing = path.join(dir, 'references', 'sizing.md');
+    fs.writeFileSync(sizing, '# Sizing\n\n## Model per tier\n');
+    assert.throws(() => triageRules(dir), /RISK\.md reference/);
+    const risk = path.join(dir, 'references', 'RISK.md');
+    fs.writeFileSync(risk, '  \n\n');
+    assert.throws(() => triageRules(dir), /RISK\.md reference/);
+    fs.writeFileSync(risk, '# Risk tiers\n\nHigh when…\n');
+    assert.strictEqual(triageRules(dir), '# Risk tiers\n\nHigh when…\n\n# Sizing\n\n## Model per tier');
+    fs.rmSync(sizing);
+    assert.throws(() => triageRules(dir), /sizing\.md reference/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -155,11 +161,11 @@ test('triage rules are the skill sizing reference, and a missing or empty one fa
 
 test('triage raises the size tier but only lowers a small diff', () => {
   const { floorTier } = require('./review-prs');
-  assert.strictEqual(floorTier('light', 'standard'), 'light');
-  assert.strictEqual(floorTier('heavy-xhigh', 'standard'), 'heavy-xhigh');
-  assert.strictEqual(floorTier('light', 'heavy'), 'heavy');
-  assert.strictEqual(floorTier('standard', 'heavy'), 'heavy');
-  assert.strictEqual(floorTier('heavy-xhigh', 'heavy'), 'heavy-xhigh');
+  assert.strictEqual(floorTier('low', 'medium'), 'low');
+  assert.strictEqual(floorTier('high-xhigh', 'medium'), 'high-xhigh');
+  assert.strictEqual(floorTier('low', 'high'), 'high');
+  assert.strictEqual(floorTier('medium', 'high'), 'high');
+  assert.strictEqual(floorTier('high-xhigh', 'high'), 'high-xhigh');
 });
 
 test('skips: only ones needing attention, notified once per reason', () => {
