@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs presentation-workspace's ticket-context.mjs: the workspace checkout's copy, else the
+# installed team-pr-review plugin's, so a branch switch in the workspace doesn't lose it.
+set -euo pipefail
+rel=skills/team-pr-review/scripts/ticket-context.mjs
+candidates=("$HOME/Code/presentation/plugins/team-pr-review/$rel")
+installed="$HOME/.claude/plugins/installed_plugins.json"
+if [ -r "$installed" ] && command -v jq >/dev/null; then
+  root="$(jq -r '.plugins["team-pr-review@presentation-skills"][0].installPath // empty' "$installed")"
+  [ -n "$root" ] && candidates+=("$root/$rel")
+fi
+for c in "${candidates[@]}"; do
+  [ -f "$c" ] && exec node "$c" "$@"
+done
+echo "ticket-context.mjs not found (presentation-workspace PR #31 unmerged, or another branch checked out?) — looked in: ${candidates[*]}" >&2
+exit 3

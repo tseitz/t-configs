@@ -81,3 +81,15 @@ no per-use approval. Once I approve one, the `worktree` skill has the location a
 Tell them apart by the origin remote's org (`git remote get-url origin`), not the directory
 name. Work bases vary — several are `develop`, MCM uses `development` — so confirm the base
 before branching or opening a PR.
+
+### C. Reading another repo: its base branch, never its working tree
+
+A cross-repo check (a caller, a contract, a shared type) reads the other repo at
+`origin/<base>`: `git -C <clone> fetch -q`, then `git -C <clone> show|grep|ls-tree
+origin/<base>`. Its main clone is on whatever branch I last left it, so its files on disk are
+not what's deployed or merged.
+
+### D. Plans and briefs
+
+Where plans, briefs and the epic's PRD/plan live: "Plans dir" in
+`~/.claude/skills/pre-implementation-review/execution.md`.

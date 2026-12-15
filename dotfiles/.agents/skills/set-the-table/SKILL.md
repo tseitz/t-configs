@@ -26,11 +26,12 @@ fetch a URL, or change a file goes in the brief as a flag.
   description), issue links, parent, status, assignee.
 - **Subtasks** — `.fields.subtasks` in that same JSON. Read each one in full, like the ticket.
   They often hold the real scope and their own decisions, and they drift from the parent.
-- **Epic** — the parent. Its description carries the PRD (sometimes labelled `ARD:`) and
-  `Plan:` as Confluence links. Page id is the number after `/pages/`. Read each with
-  `acli confluence page view --id <id> --body-format storage --json` (body is XHTML at
-  `.body.storage.value`). Keep only what bears on this ticket: its goal, its slice of scope,
-  decisions already made about it.
+- **Epic** — the parent, with its PRD and plan: `~/.claude/scripts/ticket-context <KEY>`
+  (contract and the read-or-missing rule: "Plans dir" in
+  `~/.claude/skills/pre-implementation-review/execution.md`). Read the `prd=`, `plan=` and
+  `other=` files it caches; a `doc=` (Google Doc) stands in for a missing PRD or plan; list
+  `link=` URLs, never fetch them. Keep only what bears on this ticket: its goal, its slice of
+  scope, decisions already made about it. The brief's Sources give each page's cached path.
 - **Siblings** — `acli jira workitem search --jql 'parent = <EPIC>' --fields 'key,summary,status,assignee' --json`.
   Which are done, in flight, or this ticket depends on. Read a sibling's description or
   comments only where it touches this ticket's data path or design.
@@ -51,9 +52,9 @@ changed since the ticket was written — or that nothing did.
 
 ## 2. Write the brief
 
-`.claude/plans/<KEY>-brief.md` at the repo root. If `git check-ignore -q .claude/plans/x`
-fails, append `/.claude/plans/` to the file `git rev-parse --git-path info/exclude` prints —
-local to this clone, no diff in a team repo. Overwrite an existing brief for the key.
+`<KEY>-brief.md` in the plans dir ("Plans dir" in `execution.md` — for a work repo that's the
+workspace's, not this clone's, so a worktree session and the main clone share it). Overwrite an
+existing brief for the key.
 
 Sections, in this order; drop one only when it has nothing real:
 

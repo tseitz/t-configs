@@ -26,9 +26,10 @@ rejected. Read the plan, honour its rejected findings, and build.
 
 Note the time now — the `time-estimate` entry opened in Step 4 starts here, so scouting counts.
 
-**A `<KEY>-brief.md` from `set-the-table` in `.claude/plans/`? Read it first.** It already
-covers what's upstream and still open, and lists the ticket claims to check — verify those
-against the code rather than re-fetching the ticket.
+**A `<KEY>-brief.md` from `set-the-table` in the plans dir (`execution.md`)? Read it first.**
+It already covers what's upstream and still open, and lists the ticket claims to check — verify
+those against the code rather than re-fetching the ticket. No brief on a work ticket → run
+`ticket-context` (same section) and read the epic's PRD and plan.
 
 **Do not skip this to save time, and do not let it become research.** The scout is the
 measuring instrument for every decision below. Answer these from the code, citing `file:line`:
@@ -88,7 +89,8 @@ the route line and the routing rule live there.
 
 **SHORT** — a few sentences inline: what changes, where, and the verify command. No document.
 
-**FULL and DEEP** — write `<repo>/.claude/plans/<slug>.md` with these sections:
+**FULL and DEEP** — write `<slug>.md` in the plans dir (`execution.md` has where it is and how
+to name it) with these sections:
 
 - **`## Design`** — the approved intent, and the mechanism at code level: which functions, types
   and seams change, and why each call was made.
@@ -179,14 +181,14 @@ SHORT has no task list: build it inline.
 **Every tier: open a `time-estimate` entry** (that skill's Open section) and put the range in the
 handoff. Rejected plan → drop it.
 
-`.claude/plans/` is gitignored and nothing will find the plan unless the invocation names it,
-so print the path and the split:
+The plans dir is gitignored and nothing will find the plan unless the invocation names it, so
+print its absolute path and the split:
 
 ```
-Plan: .claude/plans/<slug>.md
+Plan: <plans dir>/<slug>.md
 Build: here on approval — delegate <ids>, inline <ids>
 Estimate: <id> — session p50 <n>, p90 <n> (+ ship on work repos)
-Resume elsewhere: execute .claude/plans/<slug>.md
+Resume elsewhere: execute <plans dir>/<slug>.md
 ```
 
 **Not `/implement`** — that reads a ticket, which this path doesn't produce.

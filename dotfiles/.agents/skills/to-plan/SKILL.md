@@ -52,7 +52,9 @@ For work with no spec upstream — a fix that never went through the chain — u
 Tickets from one spec sit in the same few modules. Scouting each one from scratch pays for the
 same reads N times.
 
-1. Look for `<repo>/.claude/plans/scout-<spec-number>.md`.
+1. Look for `<repo>-scout-<spec-number>.md` in the plans dir
+   (`~/.claude/skills/pre-implementation-review/execution.md`; issue numbers repeat across repos,
+   hence the prefix).
 2. If it exists and already covers the files this ticket touches, **read it and move on.**
 3. Otherwise scout, and **append** what you found to that file (create it if absent). Never
    overwrite — a later ticket reaches files an earlier one did not.
@@ -118,7 +120,7 @@ is FULL.
 
 **SHORT** — a few sentences inline: what changes, where, and the verify command. No document.
 
-**FULL and DEEP** — write `<repo>/.claude/plans/issue-<n>-<slug>.md` with these sections:
+**FULL and DEEP** — write `<repo>-issue-<n>-<slug>.md` in the plans dir with these sections:
 
 - **`## Design`** — the mechanism, at code level. The *problem* belongs to the spec; what
   belongs here is which functions, types and seams change, and why each call was made.
@@ -188,7 +190,8 @@ one line rather than silently dropping it — the rejected ones are worth having
 the plan turns out to be wrong later.
 
 Then print the handoff, exactly. `implement` reads the ticket, not this plan, and
-`.claude/plans/` is gitignored — nothing will find the plan unless the invocation names it.
+the plans dir is gitignored — nothing will find the plan unless the invocation names it, so
+print its absolute path.
 
 The next session is new, so its model is free to pick without busting a cache. Read it off the
 routes: every task `delegate` (or a SHORT plan) → `sonnet`; any `inline` → `opus`, which then
@@ -196,7 +199,7 @@ delegates the rest per `~/.claude/skills/pre-implementation-review/execution.md`
 
 ```
 Next session: claude --model <sonnet|opus>   — inline: <ids or none>
-Then: /implement #<n> — plan at .claude/plans/issue-<n>-<slug>.md
+Then: /implement #<n> — plan at <plans dir>/<repo>-issue-<n>-<slug>.md
 ```
 
 ---
@@ -208,7 +211,7 @@ Then: /implement #<n> — plan at .claude/plans/issue-<n>-<slug>.md
 #<n> "<title>" — parent spec #<n>
 
 ### Scout
-[reused .claude/plans/scout-<n>.md, or:]
+[reused <plans dir>/<repo>-scout-<n>.md, or:]
 
 | What | file:line | Finding |
 |---|---|---|
@@ -240,7 +243,7 @@ SHORT, FULL or DEEP — and the surprise that decided it
 [anything the code couldn't answer — product intent, cross-repo behaviour, a business rule]
 
 Next session: claude --model <sonnet|opus>   — inline: <ids or none>
-Then: /implement #<n> — plan at .claude/plans/issue-<n>-<slug>.md
+Then: /implement #<n> — plan at <plans dir>/<repo>-issue-<n>-<slug>.md
 ```
 
 Then stop for approval.

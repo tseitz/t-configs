@@ -103,6 +103,14 @@ Do not walk through `author_notes` (the user's own inline commentary with no rep
 the count in the summary and move on; only raise one if the diff has since drifted and the
 note is now wrong.
 
+**Work repo (origin org NinthDecimal or ThinkNear) → read the ticket's context, silently.**
+The ticket key is in the PR title (`type(MF-1234): …`, `[MF-1234]`, a leading `MF-1234`), else
+the branch name. Run `~/.claude/scripts/ticket-context <KEY>` and read what it caches, then any
+brief or plan for the key in the work plans dir — both per "Plans dir" in
+`~/.claude/skills/pre-implementation-review/execution.md`. It informs your read of each comment
+(was this decided in the PRD or plan?); it never adds comments to walk through. Say in the
+summary which of PRD, plan, brief were found.
+
 ### 3. Give a Summary First
 
 One short triage message before the walkthrough — the only place a multi-comment overview
