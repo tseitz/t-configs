@@ -5,6 +5,7 @@ python = "3.12.13"
 "npm:svelte-language-server" = { version = "0.18.6", trust_policy_excludes = ["svelte@4.2.20"] }
 "npm:typescript-language-server" = "latest"
 "npm:typescript" = "6"
+"npm:neon" = "9.19.0"
 
 [settings]
 # Trust is bound to file content, and a git worktree no longer inherits its main
