@@ -202,20 +202,8 @@ done until they've decided.
 
 ### 6. Low-Priority Items
 
-Nits get the same one-at-a-time treatment by default. When you reach them, offer the
-shortcut once — this is the only place batching is on the table, and only at the user's
-request:
-
-```
-That's the medium items done. 2 nits left:
-  • app/services/campaign_reports.rb:13 — comment detail
-  • .../campaign_reporting.rb:7 — usable outside a controller?
-
-One at a time, or batch them?
-```
-
-If they say batch, list them numbered and take a `"1,3"` / `"all"` / `"none"` answer.
-Otherwise continue as in step 4.
+Nits get the same one-at-a-time treatment as everything else. Don't offer to batch them —
+the user never takes it. Just continue as in step 4. Batch only if the user asks unprompted.
 
 ### 7. Implement Agreed Changes
 
@@ -276,8 +264,7 @@ balance — if the reviewer is right, say so plainly and move on.
 
 ## Exit Conditions
 
-**Done:** Every high/medium comment presented individually and decided. Low-priority items
-presented (or batched at the user's request) and decided. Agreed changes committed.
+**Done:** Every comment presented individually and decided. Agreed changes committed.
 
 **Stop early:** User says "that's enough" or "skip the rest." Commit what was agreed, and
 say which comments were never reached.
