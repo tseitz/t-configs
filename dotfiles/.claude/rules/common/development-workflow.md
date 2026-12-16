@@ -39,8 +39,9 @@ agreed to add one**.
   handling, database queries, file system operations, external API calls, crypto or payments —
   however small.
 - **Verify before claiming done.** No "done" or "passing" without fresh command output, always.
-- **Findings reach me as blocking / should-fix / nit.** Translate agent severities on the way
-  out: CRITICAL and HIGH → blocking, MEDIUM → should-fix, LOW → nit.
+- **Findings reach me as blocking / suggestion / nit / question.** Translate agent severities
+  on the way out: CRITICAL and HIGH → blocking, MEDIUM → suggestion, LOW → nit. Something only
+  I can answer is a question.
 - **Secrets** come from env vars or a secret manager, validated at startup so a missing one
   fails loudly. **One may have been exposed → say so immediately and rotate it**; patching the
   leak is not enough.

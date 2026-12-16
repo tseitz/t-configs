@@ -37,7 +37,7 @@ severity scale:
 | Severity | Meaning | Action |
 |---|---|---|
 | **blocking** | a secret in the diff, an injection or auth bypass, data loss, an error swallowed so a real failure goes silent | **stop the commit** |
-| **should-fix** | a bug or a real maintainability cost, but nothing dangerous ships | warn, author decides |
+| **suggestion** | a bug or a real maintainability cost, but nothing dangerous ships | warn, author decides |
 | **nit** | style or preference | note it once, don't push |
 
 Name the concrete consequence for each finding. If you can't, it's a nit or it's nothing.

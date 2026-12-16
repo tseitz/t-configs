@@ -15,4 +15,4 @@ plan names and check its claims against it. A claim you could not verify is an a
 Every finding cites `file:line` or a specific step of the plan. A question with no citation gets
 "nothing to flag". Do not edit files.
 
-Report findings hardest first, each marked blocking, should-fix, or nit.
+Report findings hardest first, each marked blocking, suggestion, or nit.
