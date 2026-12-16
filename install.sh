@@ -1028,6 +1028,14 @@ ${extra}  </array>
 EOF
 }
 
+# launchd skips interval runs while asleep, so a job is only stale if it missed runs since the last wake.
+launch_agent_stale_since() {
+  local last_ok wake
+  last_ok="$(stat -f %m "$1")"
+  wake="$(sysctl -n kern.waketime 2>/dev/null | sed -nE 's/.*sec = ([0-9]+),.*/\1/p')"
+  echo $(( ${wake:-0} > last_ok ? wake : last_ok ))
+}
+
 check_launch_agent() {
   local job="$1" script="$2" interval="$3" args="$4"
   local plist target="gui/$(id -u)/dev.tseitz.$1" ok="$HOME/.local/state/$1.ok" problems=0
@@ -1051,7 +1059,7 @@ check_launch_agent() {
   fi
   if [ ! -f "$ok" ]; then
     warn "LaunchAgent $job: no successful run yet ($ok missing)"; problems=$((problems + 1))
-  elif (( $(date +%s) - $(stat -f %m "$ok") > 2 * interval )); then
+  elif (( $(date +%s) - $(launch_agent_stale_since "$ok") > 2 * interval )); then
     warn "LaunchAgent $job: last success older than $((2 * interval / 60)) min — see ~/Library/Logs/$job.log"
     problems=$((problems + 1))
   fi
