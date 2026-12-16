@@ -1,9 +1,16 @@
 {
   "enabledPlugins": {
     "grok-build@xai-grok-build": true,
+    "neon-postgres@neon": true,
     "svelte@svelte": true
   },
   "extraKnownMarketplaces": {
+    "neon": {
+      "source": {
+        "source": "github",
+        "repo": "neondatabase/agent-skills"
+      }
+    },
     "svelte": {
       "source": {
         "source": "github",
