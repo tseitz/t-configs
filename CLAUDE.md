@@ -89,11 +89,13 @@ syncs before editing anything under `~/.claude/`:
 - **There are TWO work/personal axes, and picking the wrong one is the usual mistake.**
   `.work-machine` above is the *machine* axis: it answers "what does this machine have
   installed" (plugins, packages, credentials), which cannot be directory-scoped. The
-  *directory* axis is `T_WORK`, exported by a `chpwd` hook in `dotfiles/.zshrc` whenever
-  `$PWD` is under `T_WORK_ROOT` (`~/Code/presentation`): it answers "how should a tool
-  behave in this project". This machine is both work and personal — it carries the marker
-  *and* is where t-configs itself is edited — so a machine-level switch would leak work
-  config into personal work.
+  *repo* axis is `dotfiles/.claude/scripts/is-work-repo`: a repo is work when it sits under
+  `~/Code/presentation` or its origin is a work org. It answers "how should a tool behave in
+  this project". Two consumers: the `chpwd` hook in `dotfiles/.zshrc` exports `T_WORK`
+  from it, and the Claude `SessionStart` hook `workflow-context.js` injects
+  `dotfiles/.claude/workflows/work.md` or `personal.md` from it. The work machine is both
+  work and personal — it carries the marker *and* is where t-configs itself is edited — so a
+  machine-level switch would leak work config into personal work.
   - **Reach for the tool's own directory mechanism first.** `.gitconfig`'s `includeIf`,
     VS Code folder settings and per-repo `mise.toml` already do this properly. `T_WORK`
     exists for tools that have *no* such mechanism — starship is the only current consumer,
@@ -101,10 +103,10 @@ syncs before editing anything under `~/.claude/`:
   - **Gate on presence, never on value.** `detect_env_vars = ["T_WORK"]` hides a module
     when the variable is absent, so "personal" must mean *unset*. Setting `T_WORK=0` would
     read as work.
-  - `T_WORK_ROOT` in `.zshrc` and the `includeIf` path in `.gitconfig` are the same fact in
-    two files. `./install.sh --check` asserts they agree, because otherwise moving the work
+  - `WORK_ROOT` in `is-work-repo` and the `includeIf` path in `.gitconfig` are the same fact
+    in two files. `./install.sh --check` asserts they agree, because otherwise moving the work
     root would silently break the prompt *and* send work commits from the personal email.
-    `T_WORK_FORCE=1` is the escape hatch for a work clone outside the root.
+    `T_WORK_FORCE=1` forces work for a clone that neither rule catches.
   - **Claude Code's own plugin settings stay on the machine axis — this was checked, don't
     redo it.** `enabledPlugins` and `extraKnownMarketplaces` are settable in *any* scope
     including project settings, so a directory split looks available. It isn't useful here:

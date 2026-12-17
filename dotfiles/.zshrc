@@ -127,19 +127,18 @@ command -v direnv &>/dev/null && eval "$(direnv hook zsh)"
 command -v mise &>/dev/null && eval "$(mise activate zsh)"
 
 # ===== Work vs Personal Context =====
-# Exports T_WORK under the work root, unsets it elsewhere. Tools that can gate on
+# Exports T_WORK in a work repo, unsets it elsewhere. Tools that can gate on
 # an env var read it — starship's detect_env_vars keys off its PRESENCE, not value,
 # so never set it to 0 or "false" to mean personal; unset it.
-# Registered after mise so ours runs last, and this prefix is also in .gitconfig's
+# Registered after mise so ours runs last. is-work-repo's root is also in .gitconfig's
 # includeIf — `./install.sh --check` asserts the two agree.
-T_WORK_ROOT="$HOME/Code/presentation"
 t_work_context() {
-  # T_WORK_FORCE is the escape hatch for a work clone outside the root.
-  if [[ -n "$T_WORK_FORCE" || "$PWD" == "$T_WORK_ROOT"* ]]; then export T_WORK=1; else unset T_WORK; fi
+  if "$dotfiles_path/.claude/scripts/is-work-repo"; then export T_WORK=1; else unset T_WORK; fi
   # Claude Code: settings.json env beats these, so keep both keys out of it.
   # Any value of NONESSENTIAL_TRAFFIC (even 0) disables traffic, and blocks Code Mode.
   if [[ -n "$T_WORK" || -e "$dotfiles_path/.work-machine" ]]; then
     export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+    export FORCE_AUTOUPDATE_PLUGINS=1   # NONESSENTIAL_TRAFFIC also stops plugin auto-update
     unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE
   else
     unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC

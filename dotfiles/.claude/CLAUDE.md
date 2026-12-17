@@ -26,7 +26,9 @@ rewrite breaks it.
 
 A push is silent; these are not. Get my explicit OK before any of them:
 
-- opening a PR that isn't a draft — always `gh pr create --draft`; never mark one ready for review
+- **in a work repo** (`~/.claude/scripts/is-work-repo` exits 0): opening a PR that isn't a draft —
+  always `gh pr create --draft`; never mark one ready for review. In a personal repo, PRs are
+  mine alone: open them ready and merge them without asking.
 - requesting reviewers, assigning anyone, or @-mentioning someone
 - posting a PR or issue comment, review or reply
 - sending anything on my behalf: Slack, email, Jira or Notion comments, calendar invites

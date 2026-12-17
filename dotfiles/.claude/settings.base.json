@@ -47,7 +47,8 @@
         "repo" : "cursor\/plugins",
         "source" : "github",
         "sparsePaths" : [".claude-plugin", "harness\/pstack"]
-      }
+      },
+      "autoUpdate" : true
     },
     "googlechrome" : {
       "source" : {
@@ -65,7 +66,8 @@
       "source" : {
         "repo" : "mattpocock\/skills",
         "source" : "github"
-      }
+      },
+      "autoUpdate" : true
     },
     "obsidian-skills" : {
       "source" : {
@@ -234,6 +236,15 @@
           {
             "command" : "~/.claude/scripts/hooks/herdr-title-sync.js",
             "timeout" : 10,
+            "type" : "command"
+          }
+        ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "~/.claude/scripts/hooks/workflow-context.js",
+            "timeout" : 5,
             "type" : "command"
           }
         ]
@@ -424,7 +435,12 @@
       "Read(~/.gnupg/**)",
       "Read(~/.config/typesafe/**)",
       "Read(~/.config/gh/hosts.yml)",
-      "Skill(mattpocock-skills:pr)"
+      "Skill(mattpocock-skills:pr)",
+      "Skill(mattpocock-skills:tdd)",
+      "Skill(mattpocock-skills:teach)",
+      "Skill(pstack:tdd)",
+      "Skill(pstack:teach)",
+      "Skill(mattpocock-skills:code-review)"
     ],
     "defaultMode" : "auto"
   },

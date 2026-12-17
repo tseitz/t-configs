@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Exit 0 when DIR (default: the current directory) is a work repo, 1 when it is not.
+set -u
+shopt -s nocasematch
+
+WORK_ROOT="$HOME/Code/presentation"
+WORK_ORGS=(NinthDecimal ThinkNear)
+
+dir="${1:-$PWD}"
+[ -n "${T_WORK_FORCE:-}" ] && exit 0
+case "$dir/" in "$WORK_ROOT"/*) exit 0 ;; esac
+
+url=$(git -C "$dir" remote get-url origin 2>/dev/null) || exit 1
+for org in "${WORK_ORGS[@]}"; do
+  case "$url" in *[:/]"$org"/*) exit 0 ;; esac
+done
+exit 1

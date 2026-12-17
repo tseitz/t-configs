@@ -54,3 +54,21 @@
 	helper = !/opt/homebrew/bin/gh auth git-credential
 [includeIf "gitdir/i:~/Code/presentation/"]
 	path = ~/t-configs/dotfiles/.gitconfig-work
+# Work repos outside that root, by origin. Both URL forms: hasconfig sees the URL as written, before insteadOf.
+# Lowercase too: the match is case-sensitive, is-work-repo is not.
+[includeIf "hasconfig:remote.*.url:git@github.com:NinthDecimal/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:https://github.com/NinthDecimal/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:git@github.com:ninthdecimal/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:https://github.com/ninthdecimal/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:git@github.com:ThinkNear/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:https://github.com/ThinkNear/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:git@github.com:thinknear/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work
+[includeIf "hasconfig:remote.*.url:https://github.com/thinknear/**"]
+	path = ~/t-configs/dotfiles/.gitconfig-work

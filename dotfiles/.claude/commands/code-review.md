@@ -27,6 +27,19 @@ the Review section of `development-workflow.md` — apply them, don't restate th
 If the diff touches auth, user input, database queries, the file system, external API calls,
 crypto, or payments, hand it to the **security-reviewer** agent as well.
 
+### Spec — only when one exists
+
+Find what the change was meant to do: a path I passed, a ticket or issue the branch or commits
+name, or a spec or plan in the plans dir (`execution.md`) or under `docs/` or `specs/`. None →
+skip this step and say "no spec". Found → give a subagent the diff and the spec, with this brief:
+
+> Report (a) what the spec asked for that is missing or partial, (b) behaviour the diff adds that
+> the spec didn't ask for, (c) what looks implemented but wrong. Quote the spec line for each.
+> Under 400 words.
+
+Report its findings under their own **Spec** heading, on the same severity scale. Don't merge them
+into the standards findings: code can follow every standard and still build the wrong thing.
+
 ---
 
 ## Phase 3 — REPORT

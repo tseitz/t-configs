@@ -553,25 +553,34 @@ step_symlinks() {
     success ".gitconfig-work already set (work identity preserved)"
   fi
 
-  # The work root is written twice: T_WORK_ROOT in .zshrc (drives the T_WORK prompt
-  # switch) and .gitconfig's includeIf (drives the work commit identity). Moving one
-  # and not the other fails silently in BOTH directions — the prompt just looks
+  # The work root is written twice: WORK_ROOT in .claude/scripts/is-work-repo (drives the
+  # T_WORK prompt switch and the Claude workflow) and .gitconfig's includeIf (drives the
+  # work commit identity). Moving one and not the other fails silently in BOTH directions — the prompt just looks
   # personal, and work commits go out under the personal email. Nothing else checks
   # this: step_check_leftovers only finds dangling symlinks, and git ignores a
   # missing include without a word. So assert it here.
   # sed -n, not grep|sed: under `set -euo pipefail` (:2) a grep that matches nothing
   # fails the pipeline and aborts the whole install. `sed -n ... p` always exits 0.
-  work_root=$(sed -n 's|^T_WORK_ROOT="\(.*\)"$|\1|p' "$DOTFILES_DIR/.zshrc")
+  work_root=$(sed -n 's|^WORK_ROOT="\(.*\)"$|\1|p' "$DOTFILES_DIR/.claude/scripts/is-work-repo")
   work_root="${work_root#\$HOME/}"
   work_root="${work_root#"$HOME"/}"
   work_root="${work_root%/}"
   if [ -z "$work_root" ]; then
-    warn "Could not read T_WORK_ROOT from .zshrc — the work/personal prompt switch may be gone"
+    warn "Could not read WORK_ROOT from .claude/scripts/is-work-repo — the work/personal switch may be gone"
   elif grep -qF "gitdir/i:~/$work_root/" "$DOTFILES_DIR/.gitconfig"; then
-    success "work root agrees in .zshrc and .gitconfig (~/$work_root)"
+    success "work root agrees in is-work-repo and .gitconfig (~/$work_root)"
   else
-    warn "work root mismatch: .zshrc says ~/$work_root, .gitconfig's includeIf does not — work commits or the prompt will be wrong"
+    warn "work root mismatch: is-work-repo says ~/$work_root, .gitconfig's includeIf does not — work commits or the prompt will be wrong"
   fi
+  work_orgs=$(sed -n 's|^WORK_ORGS=(\(.*\))$|\1|p' "$DOTFILES_DIR/.claude/scripts/is-work-repo")
+  [ -z "$work_orgs" ] && warn "Could not read WORK_ORGS from .claude/scripts/is-work-repo — work orgs go unchecked against .gitconfig"
+  for org in $work_orgs $(echo "$work_orgs" | tr '[:upper:]' '[:lower:]'); do
+    for prefix in "git@github.com:" "https://github.com/"; do
+      if ! grep -qF "hasconfig:remote.*.url:$prefix$org/**" "$DOTFILES_DIR/.gitconfig"; then
+        warn "work org $org ($prefix) is in is-work-repo but not .gitconfig's includeIf — its commits would use the personal email"
+      fi
+    done
+  done
 
   # macOS resolves ~/code to ~/Code, so a second spelling gives one directory two path
   # strings and tools load modules twice. `[ -d ~/Code ]` passes either way; ls shows the real case.

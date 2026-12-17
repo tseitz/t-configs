@@ -18,4 +18,4 @@ paths:
 
 ## Reference
 
-See skill: `mattpocock-skills:tdd` for the RED → GREEN → REFACTOR cycle.
+See skill: `tdd` for the RED → GREEN → REFACTOR cycle.

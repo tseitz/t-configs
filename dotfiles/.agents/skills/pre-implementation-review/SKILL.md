@@ -224,4 +224,4 @@ Either way, stop for approval.
 - **`blueprint`** — for multi-session, multi-PR work. It has its own adversarial review gate;
   don't run both.
 - **`/implement`** — chain-only. It reads a ticket, so it has nothing to read on this path, and
-  its tail conflicts with the review and PR steps in `development-workflow.md`. Hand off per Step 4 instead.
+  its tail conflicts with the review and PR steps in `workflows/work.md`. Hand off per Step 4 instead.

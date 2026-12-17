@@ -1,25 +1,20 @@
 # Development Workflow
 
-> **This doc wins over any skill that disagrees with it.** Skills are tools invoked where this
-> doc calls for one — never an auto-pilot.
+> **This doc wins over any skill that disagrees with it.** Skills are tools invoked where a
+> workflow calls for one — never an auto-pilot.
+
+**The workflow itself depends on the repo.** At session start, `scripts/hooks/workflow-context.js`
+asks `scripts/is-work-repo` and injects one of the files in `~/t-configs/dotfiles/.claude/workflows/`:
+`work.md` in a work repo, `personal.md` everywhere else. This file is what both share. Neither
+file in context → read the one for this repo yourself.
 
 ## Tier everything to the task
 
 Plan depth, execution mode, review depth, model and effort all scale with the task's size and
 risk. A one-line fix gets no design doc, no subagent fleet and no two-stage review.
 
-## Design and plan
-
-- **Intent unclear → talk it through first**, with an approval gate before code. Trivial
-  change: confirm intent in one sentence.
-- **Anything past a one-liner → `pre-implementation-review`.** It owns the scout, the tiering,
-  the plan doc and the critique. Inside the Matt Pocock chain (`/to-spec` → `/to-tickets` →
-  `/to-plan` → `/implement`), `to-plan` replaces it. **Never both.**
-- **Multi-session or multi-PR work → `blueprint`.**
-- **Before dispatching any subagent to build, or executing a plan:** read
-  `~/.claude/skills/pre-implementation-review/execution.md`. It holds the routing, model and
-  parallel-safety rules. The one rule to hold without it: **pass `model: "sonnet"`
-  when the brief is fully specified** — a subagent otherwise inherits the session model.
+**Intent unclear → talk it through first**, with an approval gate before code. Trivial change:
+confirm intent in one sentence.
 
 ## Findings found mid-task — ask, never file
 
@@ -33,8 +28,6 @@ agreed to add one**.
 ## Review
 
 - **`/code-review`** on the diff — one pass for most work.
-- **Work repos: run `/team-pr-review` yourself** before pushing anything that will become a PR.
-  Never paraphrase it inline as a substitute. Personal repos: `/code-review` is the whole gate.
 - **`security-reviewer` is required** whenever the diff touches auth/authz, user input
   handling, database queries, file system operations, external API calls, crypto or payments —
   however small.
@@ -48,14 +41,28 @@ agreed to add one**.
 - **3+ failed fixes → question the architecture**, don't keep patching.
 - Incoming PR review comments → `receiving-pr-review`.
 
-## Commit and finish
+## Commit
 
 - **`commit` skill** for every commit.
-- **PR creation** — `gh pr create --draft`. The body follows the **`pr-description`** skill —
-  load it before writing any PR body. Never `mattpocock-skills:pr`.
-- **Before opening a PR, run `/post-implementation-reflection` yourself**, in the session that
-  did the work. Its Comments lens moves rationale out of the code and onto the PR; triaged cold
-  it degrades into diff narration.
+- **A PR body** follows the **`pr-description`** skill — load it before writing any PR body.
+  Never `mattpocock-skills:pr`.
+
+## Which skill for which job
+
+Inside a `/pstack:poteto-mode` run, its playbooks pick. Otherwise:
+
+| Job | Skill |
+|---|---|
+| Test-first, or a regression test | `tdd` |
+| A hard bug or a perf regression | `mattpocock-skills:diagnosing-bugs` |
+| Explain code, a change or a subsystem | `teach`; one half only: `/pstack:how`, `/pstack:why` |
+| Learn a new topic over many sessions | `/learn` |
+| Review my diff | `/code-review` |
+| Break a diff, keeping only findings a run proves | `/pstack:interrogate` |
+| What else a change could break | `/pstack:blast-radius` |
+| Stress-test a plan by questioning me | `mattpocock-skills:grilling` |
+| A throwaway prototype | `mattpocock-skills:prototype` |
+| Research outside sources | `mattpocock-skills:research` |
 
 ## Where work happens
 
@@ -77,11 +84,10 @@ no per-use approval. Once I approve one, the `worktree` skill has the location a
 | Repo | Where I commit |
 |---|---|
 | **Personal** (e.g. `tseitz/t-configs`) | **directly on the default branch.** Don't branch, ask or offer. Commit and push. |
-| **Work** (`NinthDecimal/*`, `ThinkNear/*`) | **a feature branch** off that repo's base. Never commit to the base. |
+| **Work** (`is-work-repo` exits 0) | **a feature branch** off that repo's base. Never commit to the base. |
 
-Tell them apart by the origin remote's org (`git remote get-url origin`), not the directory
-name. Work bases vary — several are `develop`, MCM uses `development` — so confirm the base
-before branching or opening a PR.
+Work bases vary — several are `develop`, MCM uses `development` — so confirm the base before
+branching or opening a PR.
 
 ### C. Reading another repo: its base branch, never its working tree
 
