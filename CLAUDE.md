@@ -45,6 +45,12 @@ syncs before editing anything under `~/.claude/`:
   report on demand.
   - Only additive entries are compared. Values (model, output style, a plugin toggled off)
     differ between machines on purpose, so diffing whole files is pure noise.
+  - **Removing a key from the base never removes it from a set-up machine.** A key that must
+    go, or an env var `.zshrc` owns per repo (settings `env` would override it), goes in
+    `RETIRED_KEYS` in `settings-drift.js`: the hook warns and `--sync-lists` deletes it.
+  - **Claude's privacy env vars live in `t_work_context` in `.zshrc`.** Use the single-purpose
+    ones there. Never `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`: at any value it stops
+    auto-updates, feature flags (Code Mode) and claude.ai plugins.
   - **The goal is that anything able to drift between machines gets a warning there.** The
     hook also reports unpushed, uncommitted or unpulled t-configs commits, and the warnings
     from `install.sh --check` (links, packages, installed plugins, leftovers). Those are slow,

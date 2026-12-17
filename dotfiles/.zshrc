@@ -134,14 +134,15 @@ command -v mise &>/dev/null && eval "$(mise activate zsh)"
 # includeIf — `./install.sh --check` asserts the two agree.
 t_work_context() {
   if "$dotfiles_path/.claude/scripts/is-work-repo"; then export T_WORK=1; else unset T_WORK; fi
-  # Claude Code: settings.json env beats these, so keep both keys out of it.
-  # Any value of NONESSENTIAL_TRAFFIC (even 0) disables traffic, and blocks Code Mode.
+  # Claude Code: settings.json env beats these, so keep these keys out of it.
+  # Retired keys stay unset here: a long-lived parent (herdr's server) may still export them,
+  # and NONESSENTIAL_TRAFFIC at any value, even 0, cuts updates, flags and claude.ai plugins.
+  unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC FORCE_AUTOUPDATE_PLUGINS
   if [[ -n "$T_WORK" || -e "$dotfiles_path/.work-machine" ]]; then
-    export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
-    export FORCE_AUTOUPDATE_PLUGINS=1   # NONESSENTIAL_TRAFFIC also stops plugin auto-update
+    export DISABLE_ERROR_REPORTING=1
     unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE
   else
-    unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
+    unset DISABLE_ERROR_REPORTING
     export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1
   fi
 }

@@ -55,7 +55,7 @@
  * Usage:
  *   settings-drift.js --hook     JSON for a SessionStart hook; silent if clean
  *   settings-drift.js --check    Human-readable; exit 1 if drift found
- *   settings-drift.js --apply    Append the missing base entries to live
+ *   settings-drift.js --apply    Append the missing base entries to live; drop RETIRED_KEYS
  *   settings-drift.js --seed     Add base top-level keys absent from live
  *
  * --hook and --check also report skill-link problems (see WHY SKILL LINKS)
@@ -205,6 +205,34 @@ function findMarketplaceFlagDrift(live, base) {
 function applyMarketplaceFlagDrift(live, base, flagDrift) {
   for (const { flag, missing } of flagDrift) {
     for (const name of missing) live.extraKnownMarketplaces[name][flag] = base.extraKnownMarketplaces[name][flag];
+  }
+  return live;
+}
+
+// Keys a machine's settings.json must not carry. Dropping a key from the base
+// never removes it from a set-up machine, and these env keys are set per repo by
+// .zshrc, which settings env would override.
+const RETIRED_KEYS = [
+  "env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+  "env.FORCE_AUTOUPDATE_PLUGINS",
+  "env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE",
+  "env.DISABLE_ERROR_REPORTING",
+];
+
+function findRetiredKeys(live) {
+  return RETIRED_KEYS.filter((dotted) => {
+    const keys = dotted.split(".");
+    const last = keys.pop();
+    const parent = getPath(live, keys.join("."));
+    return parent != null && typeof parent === "object" && last in parent;
+  });
+}
+
+function removeRetiredKeys(live, retired) {
+  for (const dotted of retired) {
+    const keys = dotted.split(".");
+    const last = keys.pop();
+    delete getPath(live, keys.join("."))[last];
   }
   return live;
 }
@@ -401,6 +429,11 @@ function main() {
   const hookDrift = "hooks" in live ? findHookDrift(live, base) : [];
   const missingKeys = findMissingKeys(live, base);
   const deadHooks = hookSections(live);
+  const retired = findRetiredKeys(live);
+  const retiredLines = (indent) => [
+    `${indent}settings keys this machine should not have: ${retired.join(", ")}`,
+    `${indent}  Run ./install.sh --sync-lists to remove them.`,
+  ];
 
   if (mode === "--seed") {
     if (!missingKeys.length) {
@@ -436,6 +469,7 @@ function main() {
       parts.push("skill links:", ...formatSkillSections(skillSections, "    "));
     }
     if (deadHooks.length) parts.push(...formatSkillSections(deadHooks, "  "));
+    if (retired.length) parts.push(...retiredLines("  "));
     const repoDir = path.dirname(path.dirname(repoClaudeDir()));
     const slow = [...repoSyncSections(repoDir), ...installCheckSections(repoDir)];
     if (slow.length) parts.push("machine sync:", ...formatSkillSections(slow, "    "));
@@ -444,10 +478,12 @@ function main() {
   }
 
   if (mode === "--apply") {
-    if (!drift.length && !keyDrift.length && !hookDrift.length) {
+    if (!drift.length && !keyDrift.length && !hookDrift.length && !retired.length) {
       console.log("settings already in sync with the baseline additive entries.");
       process.exit(0);
     }
+    removeRetiredKeys(live, retired);
+    for (const k of retired) console.log(`  - ${k}`);
     for (const d of drift) {
       const current = getPath(live, d.path);
       setPath(live, d.path, [...(Array.isArray(current) ? current : []), ...d.missing]);
@@ -474,7 +510,15 @@ function main() {
   }
 
   // --check
-  if (!drift.length && !keyDrift.length && !hookDrift.length && !missingKeys.length && !skillSections.length && !deadHooks.length) {
+  if (
+    !drift.length &&
+    !keyDrift.length &&
+    !hookDrift.length &&
+    !missingKeys.length &&
+    !skillSections.length &&
+    !deadHooks.length &&
+    !retired.length
+  ) {
     console.log("settings: additive lists, plugin keys, hooks, base keys and hook scripts all match.");
     process.exit(0);
   }
@@ -495,6 +539,7 @@ function main() {
     for (const l of formatSkillSections(skillSections, "  ")) console.log(l);
   }
   for (const l of formatSkillSections(deadHooks, "")) console.log(l);
+  if (retired.length) for (const l of retiredLines("")) console.log(l);
   process.exit(1);
 }
 
@@ -505,5 +550,8 @@ module.exports = {
   applyHookDrift,
   findMarketplaceFlagDrift,
   applyMarketplaceFlagDrift,
+  RETIRED_KEYS,
+  findRetiredKeys,
+  removeRetiredKeys,
   readBaseline,
 };
