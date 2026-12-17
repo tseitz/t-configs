@@ -22,6 +22,10 @@ still applies.
 **Run `/team-pr-review` yourself** before pushing anything that will become a PR. Never
 paraphrase it inline as a substitute.
 
+**Review comments on someone else's PR go into one pending review.** I read it and submit it in
+the browser. Never post a comment on its own, and never submit the review. `hooks/work-pr-guard.js`
+blocks both.
+
 ## Finish
 
 - **Before opening a PR, run `/post-implementation-reflection` yourself**, in the session that

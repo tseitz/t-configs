@@ -13,6 +13,13 @@ const CREATE_VALUE_FLAGS = new Set(['-t', '--title', '-b', '--body', '-F', '--bo
   '-r', '--reviewer', '-a', '--assignee', '-l', '--label', '-m', '--milestone', '-p', '--project', '-T', '--template',
   '--recover']);
 const SHELL_EXPANSION = /[$`*?{~]/;
+const API_VALUE_FLAGS = new Set(['-X', '--method', '-f', '--raw-field', '-F', '--field', '-H', '--header', '--input',
+  '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-p', '--preview']);
+const API_FIELD_FLAGS = new Set(['-f', '--raw-field', '-F', '--field']);
+const PENDING =
+  'work-pr-guard: in a work repo review comments go into one pending review, which I submit in the browser. ' +
+  'Create it with POST repos/{owner}/{repo}/pulls/<n>/reviews and no event field (comments in its comments array), ' +
+  'or add to it with GraphQL addPullRequestReviewThread. Never submit it.';
 
 function isWork(args) {
   const res = spawnSync(IS_WORK_REPO, args, { stdio: 'ignore' });
@@ -39,13 +46,51 @@ function ghPr(words) {
     else args.push(w);
   }
   const firstPositional = args.findIndex(w => !w.startsWith('-'));
+  if (args[firstPositional] === 'api') return api(args.slice(firstPositional + 1), repos);
   if (args[firstPositional] !== 'pr') return null;
   const flags = args.slice(firstPositional + 2);
   repos.push(...flags.map(f => PR_URL.exec(f)?.[1]).filter(Boolean));
   return { action: args[firstPositional + 1], flags, repos };
 }
 
-function verdict({ action, flags }) {
+function api(args, repos) {
+  let endpoint = null;
+  let method = null;
+  const fields = [];
+  for (let j = 0; j < args.length; j++) {
+    const w = args[j];
+    if (API_VALUE_FLAGS.has(w)) {
+      const value = args[++j] ?? '';
+      if (w === '-X' || w === '--method') method = value.toUpperCase();
+      if (API_FIELD_FLAGS.has(w)) fields.push(value);
+      if (w === '--input') method = method ?? 'POST';
+    } else if (!w.startsWith('-') && endpoint === null) endpoint = w.replace(/^\//, '');
+  }
+  if (!endpoint) return null;
+  method = method ?? (fields.length ? 'POST' : 'GET');
+  const owner = /^repos\/([^/]+\/[^/]+)\//.exec(endpoint)?.[1];
+  if (owner && !owner.includes('{')) repos.push(owner);
+  return { action: 'api', endpoint, method, fields, repos };
+}
+
+function apiVerdict({ endpoint, method, fields }) {
+  if (method === 'GET') return null;
+  if (endpoint === 'graphql') {
+    const query = fields.join(' ');
+    if (/\bsubmitPullRequestReview\b/.test(query)) return ['deny', PENDING];
+    if (/\baddPullRequestReview\s*\(/.test(query) && /\bevent\s*:/.test(query)) return ['deny', PENDING];
+    return null;
+  }
+  if (/\/pulls\/[^/]+\/comments$/.test(endpoint) && method === 'POST') return ['deny', PENDING];
+  if (/\/pulls\/[^/]+\/reviews\/[^/]+\/events$/.test(endpoint)) return ['deny', PENDING];
+  if (/\/pulls\/[^/]+\/reviews$/.test(endpoint) && fields.some(f => f.startsWith('event='))) return ['deny', PENDING];
+  return null;
+}
+
+function verdict(call) {
+  if (call.action === 'api') return apiVerdict(call);
+  const { action, flags } = call;
+  if (action === 'review' && !flags.includes('--help')) return ['deny', PENDING];
   if (action === 'create' || action === 'new') {
     const standalone = flags.filter((f, k) => !CREATE_VALUE_FLAGS.has(flags[k - 1]));
     if (standalone.some(f => f === '--draft' || f === '-d' || f === '--draft=true')) return null;

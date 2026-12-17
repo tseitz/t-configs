@@ -75,6 +75,24 @@ test('a broken guard asks instead of passing silently', () => {
   assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, 'ask');
 });
 
+test('work review comments stay in a pending review', () => {
+  assert.equal(run('gh pr review 12 --comment -b "nit"'), 'deny');
+  assert.equal(run('gh pr review 12 --approve'), 'deny');
+  assert.equal(run('gh api repos/NinthDecimal/x/pulls/12/comments -f body=hi -f path=a.ts -F line=3', personal), 'deny');
+  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/reviews -f event=COMMENT -f body=x'), 'deny');
+  assert.equal(run('gh api -X POST repos/{owner}/{repo}/pulls/12/reviews/99/events -f event=COMMENT'), 'deny');
+  assert.equal(run("gh api graphql -f query='mutation { submitPullRequestReview(input: {pullRequestReviewId: \"x\", event: COMMENT}) { clientMutationId } }'"), 'deny');
+  assert.equal(run("gh api graphql -f query='mutation { addPullRequestReview(input: {pullRequestId: \"x\", event: APPROVE}) { clientMutationId } }'"), 'deny');
+});
+
+test('pending reviews, reads and personal reviews pass', () => {
+  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/reviews --input review.json'), 'allow');
+  assert.equal(run("gh api graphql -f query='mutation { addPullRequestReviewThread(input: {body: \"x\"}) { thread { id } } }'"), 'allow');
+  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/comments --paginate'), 'allow');
+  assert.equal(run('gh pr review 3 --approve', personal), 'allow');
+  assert.equal(run('gh api repos/tseitz/x/pulls/3/comments -f body=hi', personal), 'allow');
+});
+
 test('other gh commands pass', () => {
   assert.equal(run('gh pr view 12'), 'allow');
   assert.equal(run('gh pr list --draft'), 'allow');
