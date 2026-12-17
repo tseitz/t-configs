@@ -15,8 +15,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
-const { canonical, within, errorText, ROOT } = require('./lib/herdr');
-const { worktreeBranches, inProgressOp, shq } = require('./lib/git');
+const { canonical, within, errorText, LEGACY_ROOT } = require('./lib/herdr');
+const { worktreeBranches, worktreeHome, inProgressOp, shq } = require('./lib/git');
 
 const CODE = path.join(os.homedir(), 'Code');
 const CLONE_DEPTH = 4;
@@ -272,7 +272,7 @@ function judge(worktree, { prs, processes } = {}) {
   }
 }
 
-function findClones(dir, { depth = CLONE_DEPTH, skip = ROOT, unreadable = [] } = {}) {
+function findClones(dir, { depth = CLONE_DEPTH, skip = LEGACY_ROOT, unreadable = [] } = {}) {
   let entries;
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -284,7 +284,7 @@ function findClones(dir, { depth = CLONE_DEPTH, skip = ROOT, unreadable = [] } =
   const here = entries.some(e => e.name === '.git' && e.isDirectory()) ? [dir] : [];
   if (depth === 0) return here;
   return entries
-    .filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules')
+    .filter(e => e.isDirectory() && !e.name.startsWith('.') && !e.name.endsWith('.worktrees') && e.name !== 'node_modules')
     .map(e => path.join(dir, e.name))
     .filter(sub => sub !== skip)
     .reduce((all, sub) => [...all, ...findClones(sub, { depth: depth - 1, skip, unreadable })], here);
@@ -299,10 +299,11 @@ function subfolders(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(dir, e.name));
 }
 
-function remove({ path: wt, clone }, root = ROOT) {
+function remove({ path: wt, clone }, root = LEGACY_ROOT) {
   git(clone, 'worktree', 'remove', wt);
   const parent = path.dirname(wt);
-  if (path.dirname(parent) === root && fs.readdirSync(parent).length === 0) fs.rmdirSync(parent);
+  const home = parent === worktreeHome(clone) || path.dirname(parent) === root;
+  if (home && fs.readdirSync(parent).length === 0) fs.rmdirSync(parent);
 }
 
 function parseArgs(argv) {
@@ -322,7 +323,7 @@ function printable(text) {
   return String(text).replace(/[\x00-\x1f\x7f-\x9f]/g, '?').slice(0, 2000);
 }
 
-function checkLines(results, { loose = [], empty = [], unreadable = [] } = {}, root = ROOT) {
+function checkLines(results, { loose = [], empty = [], unreadable = [] } = {}, root = LEGACY_ROOT) {
   const out = results.flatMap(({ wt, verdict }) => {
     const { state, why, offline } = verdict;
     const found = {
@@ -332,10 +333,11 @@ function checkLines(results, { loose = [], empty = [], unreadable = [] } = {}, r
       gone: `[warn] ${wt.path}: ${why}`,
       unknown: `[${offline ? 'info' : 'warn'}] can't judge worktree ${wt.path}: ${why}`,
     }[state];
-    const misplaced = state !== 'gone' && !within(wt.path, root) && `[warn] worktree outside ${root}: ${wt.path}`;
+    const home = worktreeHome(wt.clone);
+    const misplaced = state !== 'gone' && !within(wt.path, home) && !within(wt.path, root) && `[warn] worktree outside ${home}: ${wt.path}`;
     return [found, misplaced].filter(Boolean);
   });
-  out.push(...loose.map(dir => `[warn] folder in ${root} that no clone knows: ${dir}`));
+  out.push(...loose.map(dir => `[warn] worktree folder that no clone knows: ${dir}`));
   out.push(...empty.map(dir => `[warn] empty folder: ${dir}. Remove with: worktree-prune --yes`));
   out.push(...unreadable.map(dir => `[info] can't look for clones in ${dir}`));
   if (!out.some(line => line.startsWith('[warn]'))) out.push('[ok]   no finished or misplaced worktrees');
@@ -378,7 +380,8 @@ function main(opts) {
   if (missing) throw new Error(`${missing} is not a worktree of any clone in ${CODE}`);
   const chosen = opts.paths.length ? known.filter(wt => opts.paths.includes(wt.path)) : known;
 
-  const repoFolders = subfolders(ROOT);
+  const homes = [...new Set(clones.map(worktreeHome))].filter(dir => fs.existsSync(dir));
+  const repoFolders = [...subfolders(LEGACY_ROOT), ...homes];
   const loose = repoFolders.flatMap(subfolders).filter(dir => !known.some(wt => within(wt.path, dir)));
   const empty = repoFolders.filter(dir => fs.readdirSync(dir).length === 0);
 

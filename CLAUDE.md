@@ -147,5 +147,5 @@ Maintained by the `correct` skill. A rule enforced only by prose that breaks aga
 | Comments: trap, not story (`coding-style.md`) | `hooks/post-edit-comment-*.js` reminders; the judgment is prose |
 | Work root and work orgs agree across `is-work-repo` and `.gitconfig` | `install.sh --check` |
 | Settings, links and plugins match the base on every machine | `settings-drift.js` at session start |
-| No Claude Code worktrees inside the repo (`development-workflow.md`, `worktree` skill) | prose |
+| Worktrees go in `<clone>.worktrees/`, never inside the repo (`worktree` skill) | `hooks/worktree-create.js` for Claude Code's own; `worktreePath` in `scripts/lib/git.js` for my scripts; `worktree-prune.js --check` warns on any elsewhere |
 | Tiering, verify before done, friction log, findings go to me not a backlog | prose (judgment) |

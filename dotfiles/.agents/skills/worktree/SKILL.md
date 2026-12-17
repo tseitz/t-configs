@@ -5,14 +5,16 @@ description: Where and how to make a git worktree once I have approved one — t
 
 # Worktree
 
-Only after I approve one (or one of my scripts makes it). Never Claude Code's own worktrees
-(`claude --worktree`, `EnterWorktree`, `isolation: 'worktree'`): they nest in the repo, where
-file explorers and path-less linters walk a second copy of the source.
+Only after I approve one (or one of my scripts makes it). Claude Code's own worktrees
+(`claude --worktree`, `EnterWorktree`, `isolation: 'worktree'`) are fine: the `WorktreeCreate`
+hook (`scripts/hooks/worktree-create.js`) puts them in the same place, as `worktree-<name>`.
 
 ## Location
 
-Always `~/Code/worktrees/<repo-name>/<branch-slug>` (slug: lowercase, `/` → `-`). Never
-improvised, never asked about.
+Always `<clone>.worktrees/<branch-slug>`, a folder beside the clone (slug: lowercase, `/` → `-`):
+`~/Code/projects/app` → `~/Code/projects/app.worktrees/feat-x`. Never inside the repo, where file
+explorers and path-less linters walk a second copy of the source. Never improvised, never asked
+about. Old ones in `~/Code/worktrees` still get pruned; add none there.
 
 ## Which tool
 
@@ -29,13 +31,13 @@ Inside Herdr (`HERDR_ENV=1`), always pass `--cwd` — without it Herdr resolves 
 active workspace and fails with `not_git_worktree`:
 
 ```bash
-herdr worktree create --cwd <repo> --branch <name> [--base <ref>]   # branch may already exist
+herdr worktree create --cwd <repo> --branch <name> --path <repo>.worktrees/<branch-slug> [--base <ref>]
 herdr worktree open --cwd <repo> --branch <name>                    # existing worktree only
 herdr worktree list
 herdr worktree remove --workspace <id>
 ```
 
-Herdr appends `<repo-name>/<branch-slug>` to `~/Code/worktrees` itself; no `--path`.
+Always pass `--path`: without it Herdr uses the old `~/Code/worktrees/<repo-name>/<branch-slug>`.
 
 ## Bootstrap
 

@@ -80,7 +80,8 @@ function canonical(p) {
   return path.join(fs.realpathSync.native(head), ...tail);
 }
 
-const ROOT = canonical(path.join(HOME, 'Code', 'worktrees'));
+// Old central worktree home: pruned, never added to.
+const LEGACY_ROOT = canonical(path.join(HOME, 'Code', 'worktrees'));
 
 function within(p, dir) {
   return p === dir || p.startsWith(dir + '/');
@@ -131,5 +132,5 @@ function startAgent(name, pane, args) {
 
 module.exports = {
   run, tryRun, runJson, errorText, herdr, herdrSocket, sleep, canonical, within,
-  ideLockFiles, lockMatches, waitForIdeLock, startAgent, IDE_LOCK_DIR, ROOT,
+  ideLockFiles, lockMatches, waitForIdeLock, startAgent, IDE_LOCK_DIR, LEGACY_ROOT,
 };

@@ -26,7 +26,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const origin = path.join(root, 'github.git');
   const clone = path.join(root, 'clone');
-  const dir = path.join(root, 'worktrees', 'clone', 'feat');
+  const dir = path.join(root, 'clone.worktrees', 'feat');
   sh(root, 'init', '-q', '--bare', '-b', 'main', origin);
   sh(root, 'clone', '-q', origin, clone);
   sh(clone, 'config', 'user.email', 'me@example.com');
@@ -59,9 +59,18 @@ function merged(t) {
 test('a merged, clean worktree is finished; removing it keeps the branch and drops the empty folder', t => {
   const f = merged(t);
   assert.deepStrictEqual(verdictOf(f), { state: 'finished', why: 'in origin/main' });
-  remove(linkedWorktrees(f.clone)[0], path.join(f.root, 'worktrees'));
+  remove(linkedWorktrees(f.clone)[0]);
   assert.ok(!fs.existsSync(path.dirname(f.dir)));
   assert.ok(sh(f.clone, 'rev-parse', 'feat'));
+});
+
+test('a worktree in the old central folder still drops its empty repo folder', t => {
+  const f = fixture(t);
+  const old = path.join(f.root, 'worktrees', 'clone', 'old');
+  sh(f.clone, 'worktree', 'add', '-q', '-b', 'old', old);
+  remove(linkedWorktrees(f.clone).find(w => w.path === old), path.join(f.root, 'worktrees'));
+  assert.ok(!fs.existsSync(path.dirname(old)));
+  assert.ok(fs.existsSync(f.dir));
 });
 
 test('a worktree with no commits yet, or only one thrown away, is not merged', t => {
@@ -297,6 +306,7 @@ test('generic build folders count as rebuilt only beside their manifest', t => {
 test('findClones finds nested clones and skips linked worktrees', t => {
   const { root, clone } = fixture(t);
   sh(clone, 'init', '-q', 'inner');
+  sh(root, 'init', '-q', path.join('other.worktrees', 'stray'));
   assert.deepStrictEqual(findClones(root, { skip: path.join(root, 'worktrees') }).sort(), [clone, path.join(clone, 'inner')]);
 });
 
@@ -310,6 +320,7 @@ test('--check warns on what needs a hand and stays quiet about live work', () =>
   assert.deepStrictEqual(kinds(at('unknown')), ['[warn]']);
   assert.deepStrictEqual(kinds(at('unknown', '/wt/r/x', { offline: true })), ['[info]', '[ok]  ']);
   assert.deepStrictEqual(kinds(at('active', '/elsewhere/x')), ['[warn]']);
+  assert.deepStrictEqual(kinds(at('active', '/c.worktrees/x')), ['[ok]  ']);
   assert.match(checkLines([at('finished', '/wt/r/x$(id)')], {}, '/wt')[0], /--yes '\/wt\/r\/x\$\(id\)'$/);
 });
 

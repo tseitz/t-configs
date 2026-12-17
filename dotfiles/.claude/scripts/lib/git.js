@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { run, tryRun, ROOT } = require('./herdr');
+const { run, tryRun } = require('./herdr');
 
 function git(dir, ...args) {
   return run('git', ['-C', dir, ...args]);
@@ -11,8 +11,12 @@ function tryGit(dir, ...args) {
   return tryRun('git', ['-C', dir, ...args]);
 }
 
-function worktreePath(repo, branch) {
-  return path.join(ROOT, repo, branch.toLowerCase().replace(/\//g, '-'));
+function worktreeHome(clone) {
+  return path.join(path.dirname(clone), `${path.basename(clone)}.worktrees`);
+}
+
+function worktreePath(clone, branch) {
+  return path.join(worktreeHome(clone), branch.toLowerCase().replace(/\//g, '-'));
 }
 
 const IN_PROGRESS_OPS = ['rebase-merge', 'rebase-apply', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'sequencer', 'BISECT_LOG'];
@@ -60,5 +64,5 @@ function foreignCommits(dir, range) {
 }
 
 module.exports = {
-  git, tryGit, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits, inProgressOp, shq,
+  git, tryGit, worktreeHome, worktreePath, worktreeBranches, currentBranch, dirtyLines, foreignAuthors, foreignCommits, inProgressOp, shq,
 };

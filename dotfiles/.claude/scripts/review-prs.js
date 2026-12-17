@@ -2,7 +2,7 @@
 /**
  * Stages every PR I'm personally asked to review as a tab in the herdr
  * workspace "presentation-review", labelled "<repo>#<n> <JIRA-KEY>": a detached
- * worktree at ~/Code/worktrees/<repo>/pr-<n> with env files copied and deps
+ * worktree at <clone>.worktrees/pr-<n> with env files copied and deps
  * installed scripts-off (worktree-bootstrap.sh --untrusted), nvim in Diffview on
  * the left, and Claude on the right, connected to that nvim via --ide and running
  * team-pr-review. A new tab's model comes from a Haiku pass applying the
@@ -25,7 +25,7 @@
  *               local changes included
  *
  * Must run inside herdr, and outside the Claude Code sandbox (herdr socket,
- * ~/Code/worktrees, gh keychain).
+ * the clone's .worktrees folder, gh keychain).
  */
 
 const crypto = require('crypto');
@@ -33,15 +33,17 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
-  run, tryRun, runJson, errorText, herdr, herdrSocket, canonical, within, waitForIdeLock, startAgent, ROOT,
+  run, tryRun, runJson, errorText, herdr, herdrSocket, canonical, within, waitForIdeLock, startAgent, LEGACY_ROOT,
 } = require('./lib/herdr');
 const {
-  loadRoster, resolveClone, trunkOf, jiraKey, changedFiles, CLAUDE_CONFIG, PRESENTATION,
+  loadRoster, resolveClone, trunkOf, jiraKey, changedFiles, CLAUDE_CONFIG, PRESENTATION, OTHER_CLONES,
 } = require('./lib/roster');
+const { worktreeHome, worktreePath } = require('./lib/git');
 const { createTab, promptAgent } = require('./lib/agent-tab');
 const { withLock } = require('./lib/lock');
 
 const HOME = os.homedir();
+const CODE = path.join(HOME, 'Code');
 const SKIPS_FILE = path.join(HOME, '.local', 'state', 'review-prs-skipped.json');
 const WORKSPACE_LABEL = 'presentation-review';
 const REVIEW_PROMPT = '/team-pr-review:team-pr-review';
@@ -199,8 +201,7 @@ function loadHerdr(dryRun) {
 
 function ensureWorkspace(ctx) {
   if (ctx.workspaceId) return ctx.workspaceId;
-  fs.mkdirSync(ROOT, { recursive: true });
-  ctx.workspaceId = herdr('workspace', 'create', '--label', WORKSPACE_LABEL, '--cwd', ROOT, '--no-focus').workspace.workspace_id;
+  ctx.workspaceId = herdr('workspace', 'create', '--label', WORKSPACE_LABEL, '--cwd', CODE, '--no-focus').workspace.workspace_id;
   return ctx.workspaceId;
 }
 
@@ -209,7 +210,7 @@ function ensureWorkspace(ctx) {
 // `base` is labelOf(pr): the Jira key after it comes and goes with the PR title.
 function findTab(ctx, wt, base) {
   const hasAgent = tabId => ctx.panes.some(p => p.tab_id === tabId && p.agent);
-  const pane = ctx.panes.find(p => [p.cwd, p.foreground_cwd].some(c => c && within(c, wt)) && hasAgent(p.tab_id));
+  const pane = wt && ctx.panes.find(p => [p.cwd, p.foreground_cwd].some(c => c && within(c, wt)) && hasAgent(p.tab_id));
   if (pane) return pane.tab_id;
   const tab = ctx.tabs.find(t => t.label === base || t.label.startsWith(`${base} `));
   return tab ? tab.tab_id : null;
@@ -698,15 +699,18 @@ function labelOf(pr) {
   return `${pr.repo}#${pr.number}`;
 }
 
-function worktreeOf(pr) {
-  return path.join(ROOT, pr.repo, `pr-${pr.number}`);
+function worktreeOf(pr, roster) {
+  const legacy = path.join(LEGACY_ROOT, pr.repo, `pr-${pr.number}`);
+  if (fs.existsSync(legacy)) return legacy;
+  const resolved = resolveClone(pr, roster);
+  return resolved && worktreePath(canonical(resolved.clone), `pr-${pr.number}`);
 }
 
 function syncPr(pr, ctx, roster, opts) {
   const s = { pr, base: labelOf(pr), label: labelOf(pr), notes: [], title: '', url: '' };
   const resolved = resolveClone(pr, roster);
   if (!resolved) return { ...s, status: 'skipped', why: `no known local clone for ${pr.owner}/${pr.repo}` };
-  Object.assign(s, resolved, { wt: worktreeOf(pr) });
+  Object.assign(s, resolved, { wt: worktreeOf(pr, roster) });
 
   const view = runJson('gh', [
     'pr', 'view', String(pr.number), '-R', `${pr.owner}/${pr.repo}`, '--json', 'baseRefName,body,headRefName,headRefOid,state,title,url',
@@ -790,11 +794,18 @@ function syncPr(pr, ctx, roster, opts) {
   return { ...s, status, why };
 }
 
-function prune(ctx, dryRun) {
+function reviewFolders(roster) {
+  const legacy = fs.existsSync(LEGACY_ROOT)
+    ? fs.readdirSync(LEGACY_ROOT).map(repo => ({ repo, dir: path.join(LEGACY_ROOT, repo) }))
+    : [];
+  const clones = [...roster.map(r => path.join(PRESENTATION, r.name)), ...Object.values(OTHER_CLONES)];
+  const homes = clones.map(c => ({ repo: path.basename(c), dir: worktreeHome(canonical(c)) })).filter(h => fs.existsSync(h.dir));
+  return [...legacy, ...homes];
+}
+
+function prune(ctx, roster, dryRun) {
   const results = [];
-  if (!fs.existsSync(ROOT)) return results;
-  for (const repoDir of fs.readdirSync(ROOT)) {
-    const repoPath = path.join(ROOT, repoDir);
+  for (const { repo: repoDir, dir: repoPath } of reviewFolders(roster)) {
     if (!fs.statSync(repoPath).isDirectory()) continue;
     for (const dir of fs.readdirSync(repoPath)) {
       const m = dir.match(/^pr-(\d+)$/);
@@ -830,9 +841,9 @@ function prune(ctx, dryRun) {
   return results;
 }
 
-async function orderTabs(ctx, prs, dryRun) {
+async function orderTabs(ctx, prs, roster, dryRun) {
   const waiting = prs
-    .map(pr => ({ label: labelOf(pr), since: pr.waitingSince, tabId: findTab(ctx, worktreeOf(pr), labelOf(pr)) }))
+    .map(pr => ({ label: labelOf(pr), since: pr.waitingSince, tabId: findTab(ctx, worktreeOf(pr, roster), labelOf(pr)) }))
     .filter(t => t.tabId)
     .sort((a, b) => a.since.localeCompare(b.since));
   const waitingIds = new Set(waiting.map(t => t.tabId));
@@ -872,7 +883,7 @@ async function main() {
   const changed = [];
 
   if (opts.prune) {
-    const pruned = prune(ctx, opts.dryRun);
+    const pruned = prune(ctx, roster, opts.dryRun);
     console.log(pruned.length ? 'Prune:' : 'Prune: nothing to prune');
     pruned.forEach(printLine);
     changed.push(...pruned.filter(r => r.status === 'pruned'));
@@ -906,7 +917,7 @@ async function main() {
   if (!opts.targets.length) {
     Object.assign(ctx, loadHerdr(opts.dryRun));
     try {
-      const order = await orderTabs(ctx, prs, opts.dryRun);
+      const order = await orderTabs(ctx, prs, roster, opts.dryRun);
       if (order) printLine({ status: opts.dryRun ? 'would order' : 'ordered', label: 'tabs', why: order });
     } catch (err) {
       failed++;

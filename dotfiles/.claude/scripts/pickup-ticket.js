@@ -13,7 +13,7 @@
  *   --repo <name>          skip component matching; presentation-workspace is the workspace repo itself
  *   --branch <name>        use this branch (skips the multi-match prompt)
  *   --trust-branch         build on commits by others without asking (their install scripts run)
- *   --where clone|worktree switch the main clone, or add a worktree under ~/Code/worktrees
+ *   --where clone|worktree switch the main clone, or add a worktree in <clone>.worktrees
  *   --on-dirty stash|wip|drop|worktree|abort
  *   --confirm-drop <KEY>   required with --on-dirty drop off a TTY
  *   --start | --no-start   move a not-started ticket to In Development and assign it to me
@@ -424,7 +424,7 @@ async function decide(opts, ask) {
   if (home) Object.assign(plan, { choice: 'existing', dir: canonical(home.path) });
   else {
     Object.assign(plan, await chooseWhere(clone, nested, opts, ask));
-    plan.dir = plan.choice === 'worktree' ? worktreePath(entry.name, plan.branch.name) : clone;
+    plan.dir = plan.choice === 'worktree' ? worktreePath(clone, plan.branch.name) : clone;
     if (plan.choice !== 'worktree' && plan.cur && plan.cur !== plan.branch.name) {
       const unpushed = git(clone, 'rev-list', '--count', 'HEAD', '--not', '--remotes=origin');
       if (Number(unpushed)) plan.notes.push(`${plan.cur} has ${unpushed} unpushed commit(s) — still there after the switch`);

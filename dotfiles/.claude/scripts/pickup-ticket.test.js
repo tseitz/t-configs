@@ -70,8 +70,8 @@ test('ticket branches match the key on a boundary, case-insensitively, deduped a
   assert.throws(() => parseArgs(['MF-1', '--branch', '--evil']), err => err.code === 2);
 });
 
-test('worktree paths are central and slugged like herdr', () => {
-  assert.match(worktreePath('ND-Dashboard', 'fix/MF-7528-x'), /\/worktrees\/ND-Dashboard\/fix-mf-7528-x$/);
+test('worktree paths sit beside the clone and are slugged like herdr', () => {
+  assert.strictEqual(worktreePath('/code/ND-Dashboard', 'fix/MF-7528-x'), '/code/ND-Dashboard.worktrees/fix-mf-7528-x');
 });
 
 function sh(cwd, ...args) {

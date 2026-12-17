@@ -71,8 +71,8 @@ Inside a `/pstack:poteto-mode` run, its playbooks pick. Otherwise:
 
 Ask **before** creating a worktree, with a line or two on why a branch won't do. Never create
 one silently, as a "safety" default, or because a skill pulls one in — plan execution included.
-**Never use Claude Code's own worktrees** (`claude --worktree`, `EnterWorktree`,
-`isolation: 'worktree'`): they nest inside the repo.
+Claude Code's own worktrees (`claude --worktree`, `EnterWorktree`, `isolation: 'worktree'`) are
+fine once approved: a hook puts them beside the clone, in `<clone>.worktrees/`, like all the others.
 
 Carve-out: worktrees my scripts make (`review-prs`, `pickup-ticket`, `receive-reviews`) need
 no per-use approval. Once I approve one, the `worktree` skill has the location and tooling.

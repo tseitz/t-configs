@@ -320,7 +320,7 @@ function route(pr, pull, entry, env, opts) {
   }
 
   const trunk = trunkOf(pr, roster);
-  const dir = checkout ? checkout.dir : canonical(worktreePath(pr.repo, head));
+  const dir = checkout ? checkout.dir : canonical(worktreePath(clone, head));
   const outside = resolved.work && !within(dir, canonical(PRESENTATION));
   const tabLabels = new Set(snap.tabs.map(t => t.label));
   const named = names({ key, repo: pr.repo, number: pr.number, agentTaken: n => Boolean(agentByName(n)), labelTaken: l => tabLabels.has(l) });

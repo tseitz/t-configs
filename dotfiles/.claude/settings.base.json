@@ -85,6 +85,28 @@
   },
   "outputStyle" : "My Concise",
   "hooks" : {
+    "WorktreeCreate" : [
+      {
+        "hooks" : [
+          {
+            "command" : "~\/.claude\/scripts\/hooks\/worktree-create.js",
+            "timeout" : 60,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove" : [
+      {
+        "hooks" : [
+          {
+            "command" : "~\/.claude\/scripts\/hooks\/worktree-remove.js",
+            "timeout" : 60,
+            "type" : "command"
+          }
+        ]
+      }
+    ],
     "PostToolUse" : [
       {
         "hooks" : [

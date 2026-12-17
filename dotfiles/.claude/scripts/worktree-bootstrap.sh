@@ -23,11 +23,11 @@
 # CREATING the worktree (worktrees need explicit approval first, except ones my scripts make —
 # see rules/common/development-workflow.md; layout in the worktree skill):
 #
-#   Location is always ~/Code/worktrees/<repo-name>/<branch-name> — central, not inside
+#   Location is always <clone>.worktrees/<branch-slug>, a folder beside the clone, not inside
 #   the repo. Do not improvise one from `git worktree list`, from external tooling
 #   paths, or from the skill's ~/.config/superpowers fallback.
 #
-#   Inside Herdr, `herdr worktree create --branch <name>` produces exactly that path
+#   Inside Herdr, `herdr worktree create --branch <name> --path <that path>` makes it
 #   and opens it as its own workspace.
 #
 # A dev server hitting EMFILE/ENFILE means a big untracked tree under the repo (e.g. a stray
@@ -198,9 +198,14 @@ fi
 # Every worktree run, trusted too: review worktrees share this parent dir.
 if [ "$deps_only" = false ]; then
   # pnpm and yarn read config from every parent dir, and sandboxed code can write
-  # ~/Code/worktrees. $HOME's own files are mine and read as user config anyway.
+  # <clone>.worktrees. $HOME's own files are mine and read as user config anyway.
   dir="$(dirname "$here")"
   while [ "$dir" != "$HOME" ] && [ "$dir" != / ]; do
+    # A clone root's config already reaches that clone's own installs. The shared .worktrees folder never counts as one.
+    if [ -d "$dir/.git" ] && [ "$dir" != "$(dirname "$here")" ]; then
+      dir="$(dirname "$dir")"
+      continue
+    fi
     for f in package.json pnpm-workspace.yaml .npmrc .yarnrc .yarnrc.yml .pnpmfile.cjs .pnpmfile.mjs .corepack.env node_modules; do
       if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
         echo "✗ $dir/$f would configure this install — not installing." >&2

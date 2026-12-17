@@ -11,5 +11,8 @@ CONTEXT-MAP.md
 
 **/.claude/settings.local.json
 
+# Worktrees sit beside their clone. Hides them when that clone sits inside another repo.
+*.worktrees/
+
 # nvim falls back to the cwd for its log when its state dir is unwritable, as in Claude's sandbox.
 nvim.log
