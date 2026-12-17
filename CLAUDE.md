@@ -128,3 +128,23 @@ syncs before editing anything under `~/.claude/`:
   notification with its error line; it re-arms after the next success (`~/.local/state/<job>.failed`).
 - When in doubt about whether something syncs, check if the target is a symlink
   (`ls -l`) before editing.
+
+## Rules and what enforces them
+
+Maintained by the `correct` skill. A rule enforced only by prose that breaks again moves up a level.
+
+| Rule (where it is written) | Enforced by |
+|---|---|
+| Ask before a force push, `--no-verify`, `reset --hard`, `filter-branch` (`CLAUDE.md` Git safety) | `permissions.ask` |
+| Ask before anything that notifies people: comments, reviews, reviewers, Gmail, Notion, Calendar, Jira (`CLAUDE.md`) | `permissions.ask`; Slack and `gh api` posts are prose only |
+| Work PRs open as drafts, never marked ready, merge asks (`CLAUDE.md`, `workflows/work.md`) | `hooks/work-pr-guard.js` |
+| A PR body follows the `pr-description` skill (`development-workflow.md`) | `hooks/pr-description-guard.js` |
+| Never `git add -A`; no `/dev/stdin`; never `mise trust --untrust <dir>` (`commit` skill, `CLAUDE.md`) | `hooks/shell-guard.js` |
+| zsh word-splitting and `$var:x` traps (`CLAUDE.md`) | `hooks/zsh-trap-guard.js` |
+| Never weaken a linter or formatter config | `hooks/config-protection.js` |
+| One skill per name; never `mattpocock-skills:pr` | `permissions.deny` |
+| Comments: trap, not story (`coding-style.md`) | `hooks/post-edit-comment-*.js` reminders; the judgment is prose |
+| Work root and work orgs agree across `is-work-repo` and `.gitconfig` | `install.sh --check` |
+| Settings, links and plugins match the base on every machine | `settings-drift.js` at session start |
+| No Claude Code worktrees inside the repo (`development-workflow.md`, `worktree` skill) | prose |
+| Tiering, verify before done, friction log, findings go to me not a backlog | prose (judgment) |

@@ -39,6 +39,13 @@ test('anything under the work root is work, even with no repo', () => {
   assert.ok(!isWork(path.join(home, 'Code'), { HOME: home }));
 });
 
+test('--repo decides by owner, and fails loudly without one', () => {
+  assert.equal(spawnSync(SCRIPT, ['--repo'], { env: process.env }).status, 2);
+  assert.equal(spawnSync(SCRIPT, ['--repo', 'NinthDecimal/x']).status, 0);
+  assert.equal(spawnSync(SCRIPT, ['--repo', 'github.com/ThinkNear/x']).status, 0);
+  assert.equal(spawnSync(SCRIPT, ['--repo', 'tseitz/t-configs']).status, 1);
+});
+
 test('T_WORK_FORCE makes anything work', () => {
   assert.ok(isWork(repo('git@github.com:tseitz/t-configs.git'), { T_WORK_FORCE: '1' }));
 });

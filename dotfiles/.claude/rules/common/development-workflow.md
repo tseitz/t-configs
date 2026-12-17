@@ -60,6 +60,7 @@ Inside a `/pstack:poteto-mode` run, its playbooks pick. Otherwise:
 | Review my diff | `/code-review` |
 | Break a diff, keeping only findings a run proves | `/pstack:interrogate` |
 | What else a change could break | `/pstack:blast-radius` |
+| A rule keeps getting broken | `correct` |
 | Stress-test a plan by questioning me | `mattpocock-skills:grilling` |
 | A throwaway prototype | `mattpocock-skills:prototype` |
 | Research outside sources | `mattpocock-skills:research` |
