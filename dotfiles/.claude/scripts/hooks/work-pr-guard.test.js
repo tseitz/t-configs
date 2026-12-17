@@ -56,6 +56,18 @@ test('wrappers and a PR URL do not hide a work PR', () => {
   assert.equal(run('gh pr merge https://github.com/tseitz/t-configs/pull/9', work), 'allow');
 });
 
+test('GH_REPO and flag values do not hide a work PR', () => {
+  assert.equal(run('GH_REPO=NinthDecimal/x gh pr ready 3', personal), 'deny');
+  assert.equal(run('export GH_REPO=ThinkNear/x; gh pr merge 3', personal), 'ask');
+  assert.equal(run('gh pr create --title -d --fill'), 'deny');
+  assert.equal(run('gh pr create --title x --draft=true'), 'allow');
+});
+
+test('a broken guard asks instead of passing silently', () => {
+  const out = execFileSync('node', [require.resolve('./work-pr-guard')], { input: 'not json' });
+  assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, 'ask');
+});
+
 test('other gh commands pass', () => {
   assert.equal(run('gh pr view 12'), 'allow');
   assert.equal(run('gh pr list --draft'), 'allow');
