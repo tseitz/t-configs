@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -53,28 +54,47 @@ function ghPr(words) {
   return { action: args[firstPositional + 1], flags, repos };
 }
 
-function api(args, repos) {
+function api(rawArgs, repos) {
   let endpoint = null;
   let method = null;
+  let input = null;
   const fields = [];
+  const args = rawArgs.flatMap(w => (/^--[a-z-]+=/.test(w) ? [w.slice(0, w.indexOf('=')), w.slice(w.indexOf('=') + 1)] : [w]));
   for (let j = 0; j < args.length; j++) {
     const w = args[j];
     if (API_VALUE_FLAGS.has(w)) {
       const value = args[++j] ?? '';
       if (w === '-X' || w === '--method') method = value.toUpperCase();
       if (API_FIELD_FLAGS.has(w)) fields.push(value);
-      if (w === '--input') method = method ?? 'POST';
-    } else if (!w.startsWith('-') && endpoint === null) endpoint = w.replace(/^\//, '');
+      if (w === '--input') input = value;
+    } else if (/^-X[A-Za-z]+$/.test(w)) method = w.slice(2).toUpperCase();
+    else if (!w.startsWith('-') && endpoint === null) endpoint = w.replace(/^\//, '').replace(/[?#].*$/, '').replace(/\/$/, '');
   }
   if (!endpoint) return null;
+  if (input !== null) method = method ?? 'POST';
   method = method ?? (fields.length ? 'POST' : 'GET');
   const owner = /^repos\/([^/]+\/[^/]+)\//.exec(endpoint)?.[1];
   if (owner && !owner.includes('{')) repos.push(owner);
-  return { action: 'api', endpoint, method, fields, repos };
+  return { action: 'api', endpoint, method, fields, input, repos };
 }
 
-function apiVerdict({ endpoint, method, fields }) {
+function inputBody(input, cwd) {
+  if (input === null) return '';
+  if (input === '-') return null;
+  try {
+    return fs.readFileSync(path.resolve(cwd, input.replace(/^~(?=\/|$)/, os.homedir())), 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function apiVerdict({ endpoint, method, fields, input }, cwd) {
   if (method === 'GET') return null;
+  const body = inputBody(input, cwd);
+  if (body === null && /(^graphql$|\/pulls\/)/.test(endpoint)) {
+    return ['ask', `work-pr-guard: can't read the --input body, so it may submit a review. ${PENDING}`];
+  }
+  fields.push(...(body ? [body] : []));
   if (endpoint === 'graphql') {
     const query = fields.join(' ');
     if (/\bsubmitPullRequestReview\b/.test(query)) return ['deny', PENDING];
@@ -83,12 +103,14 @@ function apiVerdict({ endpoint, method, fields }) {
   }
   if (/\/pulls\/[^/]+\/comments$/.test(endpoint) && method === 'POST') return ['deny', PENDING];
   if (/\/pulls\/[^/]+\/reviews\/[^/]+\/events$/.test(endpoint)) return ['deny', PENDING];
-  if (/\/pulls\/[^/]+\/reviews$/.test(endpoint) && fields.some(f => f.startsWith('event='))) return ['deny', PENDING];
+  if (/\/pulls\/[^/]+\/reviews$/.test(endpoint) && fields.some(f => f.startsWith('event=') || /"event"\s*:/.test(f))) {
+    return ['deny', PENDING];
+  }
   return null;
 }
 
-function verdict(call) {
-  if (call.action === 'api') return apiVerdict(call);
+function verdict(call, cwd) {
+  if (call.action === 'api') return apiVerdict(call, cwd);
   const { action, flags } = call;
   if (action === 'review' && !flags.includes('--help')) return ['deny', PENDING];
   if (action === 'create' || action === 'new') {
@@ -118,7 +140,7 @@ function decide(input) {
       continue;
     }
     const pr = ghPr(words);
-    const v = pr && verdict(pr);
+    const v = pr && verdict(pr, cwd);
     if (!v) continue;
     const repos = [...envRepos, ...pr.repos];
     if (repos.some(r => !r || SHELL_EXPANSION.test(r))) {

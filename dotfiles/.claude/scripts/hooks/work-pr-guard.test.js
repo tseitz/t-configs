@@ -85,8 +85,20 @@ test('work review comments stay in a pending review', () => {
   assert.equal(run("gh api graphql -f query='mutation { addPullRequestReview(input: {pullRequestId: \"x\", event: APPROVE}) { clientMutationId } }'"), 'deny');
 });
 
+test('a review body from a file or --flag=value form is still checked', () => {
+  const submit = path.join(work, 'submit.json');
+  const pending = path.join(work, 'pending.json');
+  fs.writeFileSync(submit, JSON.stringify({ event: 'COMMENT', comments: [] }));
+  fs.writeFileSync(pending, JSON.stringify({ comments: [{ path: 'a.ts', line: 1, body: 'x' }] }));
+  assert.equal(run(`gh api repos/{owner}/{repo}/pulls/12/reviews --input ${submit}`), 'deny');
+  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/reviews --input pending.json'), 'allow');
+  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/reviews --input -'), 'ask');
+  assert.equal(run('gh api --method=POST repos/{owner}/{repo}/pulls/12/comments'), 'deny');
+  assert.equal(run('gh api -XPOST repos/{owner}/{repo}/pulls/12/comments/'), 'deny');
+  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/reviews --field=event=APPROVE'), 'deny');
+});
+
 test('pending reviews, reads and personal reviews pass', () => {
-  assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/reviews --input review.json'), 'allow');
   assert.equal(run("gh api graphql -f query='mutation { addPullRequestReviewThread(input: {body: \"x\"}) { thread { id } } }'"), 'allow');
   assert.equal(run('gh api repos/{owner}/{repo}/pulls/12/comments --paginate'), 'allow');
   assert.equal(run('gh pr review 3 --approve', personal), 'allow');
