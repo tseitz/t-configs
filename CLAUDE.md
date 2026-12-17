@@ -137,7 +137,7 @@ Maintained by the `correct` skill. A rule enforced only by prose that breaks aga
 |---|---|
 | Ask before a force push, `--no-verify`, `reset --hard`, `filter-branch` (`CLAUDE.md` Git safety) | `permissions.ask` |
 | Ask before anything that notifies people: comments, reviews, reviewers, Gmail, Notion, Calendar, Jira (`CLAUDE.md`) | `permissions.ask`; Slack and `gh api` posts are prose only |
-| Work PRs open as drafts, never marked ready, merge asks (`CLAUDE.md`, `workflows/work.md`) | `hooks/work-pr-guard.js` |
+| Work PRs open as drafts, never marked ready, merge asks (`CLAUDE.md`, `workflows/work.md`) | `hooks/work-pr-guard.js`: catches honest mistakes, not evasion. Unusual syntax (`-Rowner/x`, `cd "$X"`, `bash -c`, `gh api`) passes on purpose |
 | A PR body follows the `pr-description` skill (`development-workflow.md`) | `hooks/pr-description-guard.js` |
 | Never `git add -A`; no `/dev/stdin`; never `mise trust --untrust <dir>` (`commit` skill, `CLAUDE.md`) | `hooks/shell-guard.js` |
 | zsh word-splitting and `$var:x` traps (`CLAUDE.md`) | `hooks/zsh-trap-guard.js` |
