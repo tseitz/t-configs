@@ -128,11 +128,18 @@ cd "$here"
 
 # Paranoid mise trusts nothing in a new worktree, then refuses one file per command.
 # Copied local configs are mine, so they're trusted even for --untrusted.
+# Trusted runs also take gitignored ones already here: --deps-only copies nothing, and git ls-files skips them.
 # Not `mise trust --all`: it also walks parent dirs, which sandboxed code can write.
 if command -v mise >/dev/null; then
   candidates=()
-  for f in ${copied[@]+"${copied[@]}"}; do
-    case "$f" in mise.local.toml | .mise.local.toml | mise.*.local.toml | .mise.*.local.toml) candidates+=("$f") ;; esac
+  if [ "$untrusted" = true ]; then
+    local_cfgs=(${copied[@]+"${copied[@]}"})
+  else
+    local_cfgs=(mise.local.toml .mise.local.toml mise.*.local.toml .mise.*.local.toml)
+  fi
+  for f in ${local_cfgs[@]+"${local_cfgs[@]}"}; do
+    case "$f" in mise.local.toml | .mise.local.toml | mise.*.local.toml | .mise.*.local.toml) ;; *) continue ;; esac
+    [ -f "$f" ] && git check-ignore -q "$f" && candidates+=("$f")
   done
   if [ "$untrusted" = false ]; then
     # Same set as review-prs.js's MISE_CONFIG + MISE_VERSION_FILE; a miss fails closed.
