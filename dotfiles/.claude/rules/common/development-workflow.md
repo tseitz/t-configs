@@ -100,4 +100,4 @@ not what's deployed or merged.
 ### D. Plans and briefs
 
 Where plans, briefs and the epic's PRD/plan live: "Plans dir" in
-`~/.claude/skills/pre-implementation-review/execution.md`.
+`~/.claude/skills/plan-the-work/execution.md`.

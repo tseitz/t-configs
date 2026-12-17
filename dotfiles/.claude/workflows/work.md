@@ -3,17 +3,17 @@
 Injected at session start because this is a work repo. `rules/common/development-workflow.md`
 still applies.
 
-**The flow:** `set-the-table` → `pre-implementation-review` → implement → `/team-pr-review` →
+**The flow:** `set-the-table` → `plan-the-work` → implement → `/team-pr-review` →
 `/post-implementation-reflection` → draft PR.
 
 ## Design and plan
 
-- **Anything past a one-liner → `pre-implementation-review`.** It owns the scout, the tiering,
+- **Anything past a one-liner → `plan-the-work`.** It owns the scout, the tiering,
   the plan doc and the critique. Inside the Matt Pocock chain (`/to-spec` → `/to-tickets` →
   `/to-plan` → `/implement`), `to-plan` replaces it. **Never both.**
 - **Multi-session or multi-PR work → `blueprint`.**
 - **Before dispatching any subagent to build, or executing a plan:** read
-  `~/.claude/skills/pre-implementation-review/execution.md`. It holds the routing, model and
+  `~/.claude/skills/plan-the-work/execution.md`. It holds the routing, model and
   parallel-safety rules. The one rule to hold without it: **pass `model: "sonnet"`
   when the brief is fully specified** — a subagent otherwise inherits the session model.
 

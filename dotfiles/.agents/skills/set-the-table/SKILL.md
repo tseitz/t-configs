@@ -6,8 +6,9 @@ argument-hint: "<TICKET-KEY | Jira URL>"
 
 # Set the Table
 
-Context, not a plan. The brief leaves Tegan ready to talk the ticket through or start
-`pre-implementation-review` — and stops there. No plan, no tasks, no code.
+Context, not a plan: the *what* and *why*. The brief leaves Tegan ready to settle its
+decisions and start `plan-the-work`, which owns the *how* — and stops there. No plan, no
+tasks, no code.
 
 Work from the repo the ticket lands in (the session's cwd). Jira goes through `acli`, the epic's
 Confluence pages through `ticket-context`; the Atlassian MCP only for what neither can do, since
@@ -29,7 +30,7 @@ fetch a URL, or change a file goes in the brief as a flag.
   They often hold the real scope and their own decisions, and they drift from the parent.
 - **Epic** — the parent, with its PRD and plan: run `~/.claude/scripts/ticket-context <KEY>`
   and read what it caches, per "Plans dir" in
-  `~/.claude/skills/pre-implementation-review/execution.md` (what counts as read or missing).
+  `~/.claude/skills/plan-the-work/execution.md` (what counts as read or missing).
   Keep only what bears on this ticket: its goal, its slice of scope, decisions already made
   about it. Sources list each page's cached path.
 - **Siblings** — `acli jira workitem search --jql 'parent = <EPIC>' --fields 'key,summary,status,assignee' --json`.
@@ -38,9 +39,10 @@ fetch a URL, or change a file goes in the brief as a flag.
 - **Linked tickets** — summary and status of each; full read for `blocks` / `is blocked by`.
 - **PRs** — `gh search prs <KEY> --owner NinthDecimal --owner ThinkNear --json repository,number,title,state,url`,
   plus the PRs of each subtask and of any sibling this ticket depends on.
-- **Code** — orientation only: a handful of greps and reads to name where the work lands
-  (entry points, the module that owns the behaviour). Stop at the first clear landing spot;
-  the full scout belongs to `pre-implementation-review`.
+- **Code** — on `origin/<base>`, read enough to name the files the work lands in and to check
+  every claim the ticket makes, citing `file:line`. That much is the brief's: decisions need
+  code evidence. Callers, patterns to mirror, existing tests and the verify command are
+  `plan-the-work`'s — they only matter once there is an approach.
 - **Data and logs** — when a claim, the scope's size, or a decision turns on real data or
   production behaviour, check it: databases through the `db-queries:db-queries` skill (its read-only
   helper, any environment, prod included), logs through the Coralogix MCP (`coralogix-server`).
@@ -54,7 +56,10 @@ changed since the ticket was written — or that nothing did.
 
 `<KEY>-brief.md` in the plans dir ("Plans dir" in `execution.md` — for a work repo that's the
 workspace's, not this clone's, so a worktree session and the main clone share it). Overwrite an
-existing brief for the key.
+existing brief for the key, but carry its `## Decided` section over unchanged.
+
+Under the title, one line: `Scouted: origin/<base>@<short sha>, <date>`. `plan-the-work`
+diffs from that commit to see which cited files moved.
 
 Sections, in this order; drop one only when it has nothing real:
 
@@ -64,7 +69,9 @@ Sections, in this order; drop one only when it has nothing real:
 - **What changed since it was written** — comments, replaced or closed dependencies, merged
   sibling PRs. A comment that moots part of the description leads this section.
 - **What it should do** — the intended behaviour as it stands today, Acceptance Criteria first.
-- **Where it lands** — files and symbols, `file:symbol`, each marked *seen* or *guessed*.
+- **Where it lands** — files and symbols, `file:line`, each marked *seen* or *guessed*.
+- **Decided** — decisions Tegan has settled, each with its date and one line of why. Empty on a
+  first write; filled in step 4.
 - **Decisions to make** — each with the options, the evidence for each, and your lean. The
   ticket's own open questions, plus every gap between ticket, PRD, plan, and code.
 - **Claims** — facts the ticket states about the code or data, each marked *holds*,
@@ -83,3 +90,10 @@ read in under a minute:
 - each decision to make, in one line with your lean
 
 Then the brief's path on its own line, and stop and wait for Tegan.
+
+## 4. Record what Tegan decides
+
+As each decision is settled in the conversation, move it from **Decisions to make** to
+**Decided** in the brief, with the date and the reason. Nothing else records it:
+`plan-the-work` takes **Decided** as approved intent and asks about anything still under
+**Decisions to make** before it plans.

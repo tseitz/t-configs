@@ -104,7 +104,7 @@ npx eslint . --fix
 
 - Code needs refactoring → use `refactor-cleaner`
 - Architecture changes needed → use `architect`
-- New features required → use the `pre-implementation-review` skill
+- New features required → use the `plan-the-work` skill
 - Tests failing → use the `tdd` skill
 - Security issues → use `security-reviewer`
 

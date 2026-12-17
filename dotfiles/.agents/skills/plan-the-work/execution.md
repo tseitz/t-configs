@@ -61,7 +61,7 @@ the plan is missing something — fix the plan. My approval of the plan approves
 
 | Flow | Main thread | Cheaper model used via |
 |---|---|---|
-| `pre-implementation-review` | Opus, held | subagents take `delegate` tasks |
+| `plan-the-work` | Opus, held | subagents take `delegate` tasks |
 | `to-plan` hand-off | picked at next session start | all `delegate` → start on Sonnet; any `inline` → Opus, delegate the rest |
 
 ## Executing

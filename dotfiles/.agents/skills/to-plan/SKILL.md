@@ -1,6 +1,6 @@
 ---
 name: to-plan
-description: "Turn one ticket into a grounded, critiqued implementation plan before /implement runs. The chain-native sibling of pre-implementation-review: assumes a spec and tickets already exist, and never re-opens what they settled."
+description: "Turn one ticket into a grounded, critiqued implementation plan before /implement runs. The chain-native sibling of plan-the-work: assumes a spec and tickets already exist, and never re-opens what they settled."
 disable-model-invocation: true
 ---
 
@@ -43,7 +43,7 @@ If the code contradicts one of these, that is a **finding**, not a licence to re
 and stop for the human.
 
 For work with no spec upstream — a fix that never went through the chain — use
-`pre-implementation-review` instead. It carries the seam and slicing beats this skill drops.
+`plan-the-work` instead. It carries the seam and slicing beats this skill drops.
 
 ---
 
@@ -53,7 +53,7 @@ Tickets from one spec sit in the same few modules. Scouting each one from scratc
 same reads N times.
 
 1. Look for `<repo>-scout-<spec-number>.md` in the plans dir
-   (`~/.claude/skills/pre-implementation-review/execution.md`; issue numbers repeat across repos,
+   (`~/.claude/skills/plan-the-work/execution.md`; issue numbers repeat across repos,
    hence the prefix).
 2. If it exists and already covers the files this ticket touches, **read it and move on.**
 3. Otherwise scout, and **append** what you found to that file (create it if absent). Never
@@ -127,7 +127,7 @@ is FULL.
 - **`## Patterns to mirror`** — real snippets from this codebase the implementer should match.
   This is what lets the plan stay short: point at the pattern instead of transcribing it.
 - **`## Tasks`** — grouped by file, in the order they must land, each with its route line
-  (`~/.claude/skills/pre-implementation-review/execution.md`). The routes decide which model the next session starts on.
+  (`~/.claude/skills/plan-the-work/execution.md`). The routes decide which model the next session starts on.
 - **`## Verify`** — the exact commands, plus anything they do not cover.
 
 ### Name symbols in the Tasks, not line numbers
@@ -195,7 +195,7 @@ print its absolute path.
 
 The next session is new, so its model is free to pick without busting a cache. Read it off the
 routes: every task `delegate` (or a SHORT plan) → `sonnet`; any `inline` → `opus`, which then
-delegates the rest per `~/.claude/skills/pre-implementation-review/execution.md`.
+delegates the rest per `~/.claude/skills/plan-the-work/execution.md`.
 
 ```
 Next session: claude --model <sonnet|opus>   — inline: <ids or none>
@@ -250,7 +250,7 @@ Then stop for approval.
 
 ## Relationship to other skills
 
-- **`pre-implementation-review`** — the same four beats for work with **no spec upstream**. It
+- **`plan-the-work`** — the same four beats for work with **no spec upstream**. It
   owns the seam agreement and the slicing rules this skill drops, because in the chain those
   belong to `to-spec` and `to-tickets`. Run one or the other, never both.
 - **`to-tickets`** — produces the ticket this consumes, and owns how the work is sliced.

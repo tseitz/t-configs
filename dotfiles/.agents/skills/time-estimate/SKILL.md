@@ -1,6 +1,6 @@
 ---
 name: time-estimate
-description: Estimate how long a task will take, measure how long it really took, and log both so future estimates get better. Opened by pre-implementation-review, closed by post-implementation-reflection. Invoke directly with `/time-estimate close <id>` to close an entry, or `/time-estimate` alone to see open and stale entries.
+description: Estimate how long a task will take, measure how long it really took, and log both so future estimates get better. Opened by plan-the-work, closed by post-implementation-reflection. Invoke directly with `/time-estimate close <id>` to close an entry, or `/time-estimate` alone to see open and stale entries.
 ---
 
 # Time Estimate
@@ -53,7 +53,7 @@ closed:** only a positively personal origin goes to the public log.
 
 ## Open — at the end of planning
 
-Called by `pre-implementation-review` Step 4. Take `start` as the time that skill's Step 0 began
+Called by `plan-the-work` Step 4. Take `start` as the time that skill's Step 0 began
 (the timestamp of the user message that kicked it off), so scouting and planning count. Record it
 with `date -Iseconds` at Step 0 — never type an offset by hand; a wrong one shifts the window and
 the close measures the wrong turns.

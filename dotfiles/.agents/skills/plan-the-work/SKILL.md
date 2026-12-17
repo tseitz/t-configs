@@ -1,11 +1,12 @@
 ---
-name: pre-implementation-review
-description: Before building anything non-trivial — scout the code, size the task from what the scout found, plan at that size, then have the plan critiqued before any code is written. The pre-implementation half of the pair with post-implementation-reflection. Use when starting a feature, a refactor, or a fix that isn't a one-liner, and whenever a plan exists that nobody has checked.
+name: plan-the-work
+description: Before building anything non-trivial — scout the code, size the task from what the scout found, plan at that size, then have the plan critiqued before any code is written. Takes a set-the-table brief as its input when one exists; the pre-implementation half of the pair with post-implementation-reflection. Use when starting a feature, a refactor, or a fix that isn't a one-liner, and whenever a plan exists that nobody has checked.
 ---
 
-# Pre-Implementation Review
+# Plan the Work
 
-The gate before code. Its job is to catch a plan that will not survive contact with the
+The *how*: the gate before code. `set-the-table` gathers the *what* and *why*; this turns them
+into a checked plan. Its job is to catch a plan that will not survive contact with the
 codebase — while changing it is still free.
 
 Runs in four beats: **scout → tier → plan → critique**, then stops for approval.
@@ -26,10 +27,21 @@ rejected. Read the plan, honour its rejected findings, and build.
 
 Note the time now — the `time-estimate` entry opened in Step 4 starts here, so scouting counts.
 
-**A `<KEY>-brief.md` from `set-the-table` in the plans dir (`execution.md`)? Read it first.**
-It already covers what's upstream and still open, and lists the ticket claims to check — verify
-those against the code rather than re-fetching the ticket. No brief on a work ticket → run
-`ticket-context` (same section) and read the epic's PRD and plan.
+**A `<KEY>-brief.md` from `set-the-table` in the plans dir (`execution.md`)? Read it first,
+and don't redo its work.**
+
+- Its **Where it lands** and **Claims** answer questions 1 and 6, and its upstream reads answer
+  7. Re-check only what moved: `git diff --stat <sha> origin/<base> -- <cited files>`, with the
+  sha from its `Scouted:` line. Re-read a file that changed, and verify any claim still marked
+  *unchecked*. No `Scouted:` line → treat its cites as unverified and check them.
+- Its **Decided** section is approved intent. It goes into the Design as given, never
+  re-argued. A decision the code now contradicts is put to me, like a drifted claim.
+- Anything still under **Decisions to make** → ask me, all of it in one message, before
+  planning. Don't plan around an open decision.
+- Questions 2–5 are always this scout's.
+
+No brief on a work ticket → run `ticket-context` (same section) and read the epic's PRD and
+plan, then answer all seven.
 
 **Do not skip this to save time, and do not let it become research.** The scout is the
 measuring instrument for every decision below. Answer these from the code, citing `file:line`:
@@ -90,7 +102,8 @@ the route line and the routing rule live there.
 **SHORT** — a few sentences inline: what changes, where, and the verify command. No document.
 
 **FULL and DEEP** — write `<slug>.md` in the plans dir (`execution.md` has where it is and how
-to name it) with these sections:
+to name it). Built from a brief → the line under the title is `Brief: <absolute path>`, so a
+cold session finds the decisions behind the Design. Then these sections:
 
 - **`## Design`** — the approved intent, and the mechanism at code level: which functions, types
   and seams change, and why each call was made.
@@ -214,6 +227,9 @@ Either way, stop for approval.
 
 ## Relationship to other tools
 
+- **`set-the-table`** — the step before this one on a ticket. It gathers the ticket, epic,
+  PRs and data, scouts where the work lands, and records my decisions in the brief. This skill
+  reads the brief (Step 0) and owns everything from callers and patterns onward.
 - **`to-plan`** — the same four beats for work that *does* have a spec upstream. It carries the
   spec's seam and slicing decisions by reference instead of re-deciding them, reuses one saved
   scout across a spec's tickets, and hands off to `/implement`. **Run one or the other, never

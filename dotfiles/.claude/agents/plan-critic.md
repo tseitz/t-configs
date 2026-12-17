@@ -1,6 +1,6 @@
 ---
 name: plan-critic
-description: Fresh-context critic for an implementation plan, before any code is written. Dispatched by pre-implementation-review's critique step; not for reviewing a diff (code-reviewer) or for questions that outlive one change (architect).
+description: Fresh-context critic for an implementation plan, before any code is written. Dispatched by plan-the-work's critique step; not for reviewing a diff (code-reviewer) or for questions that outlive one change (architect).
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash

@@ -23,7 +23,7 @@
 vim.keymap.set("v", "J", ":m '>+1<cr>gv=gv", { desc = "Move selection down" })
 vim.keymap.set("v", "K", ":m '<-2<cr>gv=gv", { desc = "Move selection up" })
 
--- Plan docs from the pre-implementation-review skill. Work repos share the workspace's plans
+-- Plan docs from the plan-the-work skill. Work repos share the workspace's plans
 -- dir (T_WORK is exported by .zshrc), personal repos keep their own. Both flags are needed,
 -- not one: .claude/ is a dotfile AND the plans dir is gitignored, so either filter alone still
 -- hides them. The picker's own <A-h>/<A-i> toggle the same two.
