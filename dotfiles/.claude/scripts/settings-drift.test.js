@@ -42,3 +42,32 @@ test('apply joins a group with the same matcher, else adds one, and then nothing
   assert.deepEqual(live.hooks.SessionStart, [{ hooks: [hook('pin.js')] }]);
   assert.deepEqual(findHookDrift(live, base), []);
 });
+
+const { findMarketplaceFlagDrift, applyMarketplaceFlagDrift } = require('./settings-drift');
+
+const mpBase = {
+  extraKnownMarketplaces: {
+    a: { source: { repo: 'x/a' }, autoUpdate: true },
+    b: { source: { repo: 'x/b' }, autoUpdate: true },
+    c: { source: { repo: 'x/c' }, autoUpdate: true },
+    d: { source: { repo: 'x/d' } },
+  },
+};
+
+test('marketplace autoUpdate: fills only an absent flag on a marketplace the machine has', () => {
+  const live = {
+    extraKnownMarketplaces: {
+      a: { source: { repo: 'x/a' } },
+      b: { source: { repo: 'x/b' }, autoUpdate: false },
+      d: { source: { repo: 'x/d' } },
+    },
+  };
+  const drift = findMarketplaceFlagDrift(live, mpBase);
+  assert.deepEqual(drift.map((d) => [d.path, d.missing]), [['extraKnownMarketplaces.*.autoUpdate', ['a']]]);
+
+  applyMarketplaceFlagDrift(live, mpBase, drift);
+  assert.equal(live.extraKnownMarketplaces.a.autoUpdate, true);
+  assert.equal(live.extraKnownMarketplaces.b.autoUpdate, false);
+  assert.ok(!('c' in live.extraKnownMarketplaces));
+  assert.deepEqual(findMarketplaceFlagDrift(live, mpBase), []);
+});

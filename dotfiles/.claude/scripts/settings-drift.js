@@ -14,7 +14,8 @@
  * WHY ONLY ADDITIVE ENTRIES
  * Values differ between machines on purpose (model, output style, a plugin
  * toggled off). Comparing whole files is all noise. What is compared is
- * ADDITIVE: an allow-list entry, a plugin key, a hook command. A base entry
+ * ADDITIVE: an allow-list entry, a plugin key, a hook command, a marketplace's
+ * autoUpdate where the machine sets none. A base entry
  * there is a decision that should hold everywhere; a machine-only extra is
  * never reported.
  *
@@ -181,6 +182,31 @@ function findKeyDrift(live, base) {
     if (missing.length) drift.push({ path: dotted, missing });
   }
   return drift;
+}
+
+// The only values inside extraKnownMarketplaces that sync. Fills an absent
+// flag only; a machine's explicit value stays its decision.
+const SYNCED_MARKETPLACE_FLAGS = ["autoUpdate"];
+
+function findMarketplaceFlagDrift(live, base) {
+  const baseMap = base.extraKnownMarketplaces || {};
+  const liveMap = live.extraKnownMarketplaces || {};
+  const drift = [];
+  for (const flag of SYNCED_MARKETPLACE_FLAGS) {
+    const missing = Object.keys(baseMap).filter(
+      (name) =>
+        baseMap[name]?.[flag] !== undefined && typeof liveMap[name] === "object" && liveMap[name] && !(flag in liveMap[name])
+    );
+    if (missing.length) drift.push({ path: `extraKnownMarketplaces.*.${flag}`, flag, missing });
+  }
+  return drift;
+}
+
+function applyMarketplaceFlagDrift(live, base, flagDrift) {
+  for (const { flag, missing } of flagDrift) {
+    for (const name of missing) live.extraKnownMarketplaces[name][flag] = base.extraKnownMarketplaces[name][flag];
+  }
+  return live;
 }
 
 const hookKey = (hook) => hook.command ?? JSON.stringify(hook);
@@ -370,7 +396,7 @@ function main() {
   }
 
   const drift = findDrift(live, base);
-  const keyDrift = findKeyDrift(live, base);
+  const keyDrift = [...findKeyDrift(live, base), ...findMarketplaceFlagDrift(live, base)];
   // A whole absent `hooks` key is --seed's to report, like findKeyDrift's maps.
   const hookDrift = "hooks" in live ? findHookDrift(live, base) : [];
   const missingKeys = findMissingKeys(live, base);
@@ -428,6 +454,11 @@ function main() {
       console.log(`  ${d.path} += ${d.missing.join(", ")}`);
     }
     for (const d of keyDrift) {
+      if (d.flag) {
+        applyMarketplaceFlagDrift(live, base, [d]);
+        console.log(`  ${d.path} += ${d.missing.join(", ")}`);
+        continue;
+      }
       const current = getPath(live, d.path) || {};
       // Copy the baseline's value for a key this machine lacks entirely. Keys it
       // already has are left alone, so a local toggle survives the sync.
@@ -469,4 +500,10 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { findHookDrift, applyHookDrift, readBaseline };
+module.exports = {
+  findHookDrift,
+  applyHookDrift,
+  findMarketplaceFlagDrift,
+  applyMarketplaceFlagDrift,
+  readBaseline,
+};

@@ -38,7 +38,8 @@ syncs before editing anything under `~/.claude/`:
   `install.sh` seeds it once and then leaves it alone forever, by design. A `SessionStart`
   hook (`scripts/settings-drift.js`) closes that gap: it warns when the base has **additive
   entries** this machine lacks — `permissions.{allow,ask,deny}` entries, `enabledPlugins`
-  and `extraKnownMarketplaces` keys, and hook commands per event. Run
+  and `extraKnownMarketplaces` keys, a marketplace's `autoUpdate` flag when this machine's
+  entry has none, and hook commands per event. Run
   `./install.sh --sync-lists` to append them (it also registers new marketplaces and installs
   missing wanted plugins, via `scripts/sync-plugins.js`), or `./install.sh --check` to see the
   report on demand.
