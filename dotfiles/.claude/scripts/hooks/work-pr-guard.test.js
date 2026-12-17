@@ -44,7 +44,7 @@ test('the repo comes from cd or --repo, not only the session cwd', () => {
   assert.equal(run(`cd ${work} && gh pr create --fill`, personal), 'deny');
   assert.equal(run('gh pr ready 5 -R NinthDecimal/mim-dashboard', personal), 'deny');
   assert.equal(run('gh --repo=ThinkNear/x pr merge 5', personal), 'ask');
-  assert.equal(run('gh pr ready 5 -R tseitz/t-configs'), 'allow');
+  assert.equal(run('gh pr ready 5 -R tseitz/t-configs'), 'deny');
 });
 
 test('wrappers and a PR URL do not hide a work PR', () => {
@@ -53,7 +53,7 @@ test('wrappers and a PR URL do not hide a work PR', () => {
   assert.equal(run('{ gh pr ready 3; }'), 'deny');
   assert.equal(run(`cd -- ${work} && gh pr create --fill`, personal), 'deny');
   assert.equal(run('gh pr merge https://github.com/NinthDecimal/mim-dashboard/pull/9', personal), 'ask');
-  assert.equal(run('gh pr merge https://github.com/tseitz/t-configs/pull/9', work), 'allow');
+  assert.equal(run('gh pr merge https://github.com/tseitz/t-configs/pull/9', personal), 'allow');
 });
 
 test('GH_REPO and flag values do not hide a work PR', () => {
@@ -61,6 +61,13 @@ test('GH_REPO and flag values do not hide a work PR', () => {
   assert.equal(run('export GH_REPO=ThinkNear/x; gh pr merge 3', personal), 'ask');
   assert.equal(run('gh pr create --title -d --fill'), 'deny');
   assert.equal(run('gh pr create --title x --draft=true'), 'allow');
+});
+
+test('any work repo in sight counts; a repo it cannot read asks', () => {
+  assert.equal(run('export GH_REPO=NinthDecimal/x; unset GH_REPO; gh pr ready 3', personal), 'deny');
+  assert.equal(run('GH_REPO=tseitz/x gh pr ready 3'), 'deny');
+  assert.equal(run('gh pr ready 3 -R "$REPO"', personal), 'ask');
+  assert.equal(run('gh pr create --recover -d --fill'), 'deny');
 });
 
 test('a broken guard asks instead of passing silently', () => {

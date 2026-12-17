@@ -10,7 +10,9 @@ const IS_WORK_REPO = path.resolve(__dirname, '..', 'is-work-repo');
 const SKIP_PREFIX = new Set(['command', 'env', 'time', 'exec', 'nohup', '!', '{']);
 const PR_URL = /github\.com\/([^/\s]+\/[^/\s]+)\/pull\/\d+/;
 const CREATE_VALUE_FLAGS = new Set(['-t', '--title', '-b', '--body', '-F', '--body-file', '-B', '--base', '-H', '--head',
-  '-r', '--reviewer', '-a', '--assignee', '-l', '--label', '-m', '--milestone', '-p', '--project', '-T', '--template']);
+  '-r', '--reviewer', '-a', '--assignee', '-l', '--label', '-m', '--milestone', '-p', '--project', '-T', '--template',
+  '--recover']);
+const SHELL_EXPANSION = /[$`*?{~]/;
 
 function isWork(args) {
   const res = spawnSync(IS_WORK_REPO, args, { stdio: 'ignore' });
@@ -20,11 +22,11 @@ function isWork(args) {
   throw new Error(`is-work-repo exited ${res.status} for ${args.join(' ')}`);
 }
 
-function ghPr(words, envRepo) {
+function ghPr(words) {
   let i = 0;
-  let repo = envRepo;
+  const repos = [];
   while (i < words.length && (/^[A-Za-z_]\w*=/.test(words[i]) || SKIP_PREFIX.has(words[i]) || (i > 0 && words[i].startsWith('-')))) {
-    if (words[i].startsWith('GH_REPO=')) repo = words[i].slice('GH_REPO='.length);
+    if (words[i].startsWith('GH_REPO=')) repos.push(words[i].slice('GH_REPO='.length));
     i++;
   }
   if (words[i]?.split('/').pop() !== 'gh') return null;
@@ -32,15 +34,15 @@ function ghPr(words, envRepo) {
   const args = [];
   for (let j = 0; j < rest.length; j++) {
     const w = rest[j];
-    if (w === '-R' || w === '--repo') repo = rest[++j];
-    else if (w.startsWith('--repo=')) repo = w.slice('--repo='.length);
+    if (w === '-R' || w === '--repo') repos.push(rest[++j] ?? '');
+    else if (w.startsWith('--repo=')) repos.push(w.slice('--repo='.length));
     else args.push(w);
   }
   const firstPositional = args.findIndex(w => !w.startsWith('-'));
   if (args[firstPositional] !== 'pr') return null;
   const flags = args.slice(firstPositional + 2);
-  repo = repo || flags.map(f => PR_URL.exec(f)?.[1]).find(Boolean) || null;
-  return { action: args[firstPositional + 1], flags, repo };
+  repos.push(...flags.map(f => PR_URL.exec(f)?.[1]).filter(Boolean));
+  return { action: args[firstPositional + 1], flags, repos };
 }
 
 function verdict({ action, flags }) {
@@ -59,11 +61,10 @@ function verdict({ action, flags }) {
 function decide(input) {
   const command = String(input.tool_input?.command ?? '');
   let cwd = input.cwd || process.cwd();
-  let envRepo = process.env.GH_REPO || null;
+  const envRepos = process.env.GH_REPO ? [process.env.GH_REPO] : [];
   for (const words of segments(command)) {
     if (words[0] === 'export') {
-      const set = words.find(w => w.startsWith('GH_REPO='));
-      if (set) envRepo = set.slice('GH_REPO='.length);
+      envRepos.push(...words.filter(w => w.startsWith('GH_REPO=')).map(w => w.slice('GH_REPO='.length)));
       continue;
     }
     if (words[0] === 'cd') {
@@ -71,10 +72,14 @@ function decide(input) {
       if (dir) cwd = path.resolve(cwd, dir.replace(/^~(?=\/|$)/, os.homedir()));
       continue;
     }
-    const pr = ghPr(words, envRepo);
+    const pr = ghPr(words);
     const v = pr && verdict(pr);
     if (!v) continue;
-    if (!isWork(pr.repo ? ['--repo', pr.repo] : [cwd])) continue;
+    const repos = [...envRepos, ...pr.repos];
+    if (repos.some(r => !r || SHELL_EXPANSION.test(r))) {
+      v[0] = 'ask';
+      v[1] = 'work-pr-guard: the repo is a shell expression, so it may be a work repo. ' + v[1];
+    } else if (!isWork([cwd]) && !repos.some(r => isWork(['--repo', r]))) continue;
     const [permissionDecision, permissionDecisionReason] = v;
     return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision, permissionDecisionReason } };
   }
