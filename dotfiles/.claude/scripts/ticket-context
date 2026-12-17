@@ -5,8 +5,14 @@ set -euo pipefail
 rel=skills/team-pr-review/scripts/ticket-context
 roots=("$HOME/Code/presentation/plugins/team-pr-review")
 installed="$HOME/.claude/plugins/installed_plugins.json"
-if [ -r "$installed" ] && command -v jq >/dev/null; then
-  root="$(jq -r '.plugins["team-pr-review@presentation-skills"][0].installPath // empty' "$installed" 2>/dev/null || true)"
+if [ -r "$installed" ]; then
+  root="$(node -e '
+    try {
+      const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).plugins?.["team-pr-review@presentation-skills"]?.[0]?.installPath;
+      if (p) console.log(p);
+    } catch (e) {
+      console.error("ticket-context: cannot read " + process.argv[1] + ": " + e.message);
+    }' "$installed")"
   if [ -n "$root" ]; then roots+=("$root"); fi
 fi
 candidates=()
