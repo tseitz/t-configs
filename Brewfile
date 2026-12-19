@@ -2,6 +2,7 @@
 brew "zsh"
 brew "neovim"
 brew "git"
+brew "bash"
 brew "direnv"
 brew "mise"
 brew "starship"

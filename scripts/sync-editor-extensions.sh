@@ -9,6 +9,11 @@
 
 set -euo pipefail
 
+if (( BASH_VERSINFO[0] < 4 )); then
+  echo "[err]  needs bash 4+ (this is $BASH_VERSION): brew install bash" >&2
+  exit 1
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 EDITORS_DIR="$REPO_DIR/dotfiles/.config/editors"
@@ -45,7 +50,7 @@ installed_extensions() {
 # Install missing extensions for an editor
 sync_extensions() {
   local name="$1" cmd="$2" skip_file="$3" extra_file="$4"
-  local installed missing ext
+  local installed ext missing=0
   local ok=0 added=0 failed=0 skipped=0
 
   if ! command -v "$cmd" &>/dev/null; then
@@ -106,12 +111,10 @@ sync_extensions() {
 
   # Summary
   if $CHECK_ONLY; then
-    local total=${#extensions[@]}
-    total=$((total - skipped))
-    if (( ${missing:-0} == 0 )); then
+    if (( missing == 0 )); then
       success "$name: all $ok extensions installed ($skipped skipped)"
     else
-      warn "$name: $ok installed, ${missing:-0} missing ($skipped skipped)"
+      warn "$name: $ok installed, $missing missing ($skipped skipped)"
     fi
   else
     if (( failed > 0 )); then
