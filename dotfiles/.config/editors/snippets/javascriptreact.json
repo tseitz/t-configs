@@ -1,0 +1,18 @@
+{
+  "Fragment Shorthand": {
+    "prefix": "<>",
+    "body": [
+      "<>",
+      "  $0",
+      "</>"
+    ],
+    "description": "React Shorthand Fragment"
+  },
+  "Button On Click": {
+    "prefix": "button:c",
+    "body": [
+      "<button onClick={($1) => $2($3)}>$0</button>"
+    ],
+    "description": "React Button On Click"
+  }
+}

@@ -31,7 +31,7 @@ brew "openblas"
 # ===== Casks =====
 cask "font-fira-code"
 cask "bluesnooze"
-# cask "cursor"
+cask "cursor"
 cask "docker-desktop"
 cask "raine/draftmux/draftmux"
 # cask "firefox"

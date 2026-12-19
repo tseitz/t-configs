@@ -1,0 +1,27 @@
+{
+  "Fragment Shorthand": {
+    "prefix": "<>",
+    "body": ["<>", "  $0", "</>"],
+    "description": "React Shorthand Fragment"
+  },
+  "Button On Click": {
+    "prefix": "button:c",
+    "body": ["<button onClick={($1) => $2($3)}>$0</button>"],
+    "description": "React Button On Click"
+  },
+  "Print dir to console": {
+    "prefix": "dir",
+    "body": "console.dir($1)",
+    "description": "Log interactive dir to console"
+  },
+  "Class Name": {
+    "prefix": "cn",
+    "description": "",
+    "body": ["className={classes."]
+  },
+  "Print to console": {
+    "prefix": "cl",
+    "body": "console.log($1)",
+    "description": "Log output to console"
+  }
+}

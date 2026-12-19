@@ -1,0 +1,6 @@
+# Cursor-only extensions — Anysphere's replacements for the Microsoft-only
+# extensions that are not on Open VSX. Install these in Cursor only.
+
+anysphere.cursorpyright
+anysphere.remote-ssh
+anysphere.remote-containers

@@ -621,20 +621,54 @@ step_symlinks() {
   ensure_dir "$HOME/.config/mise"
   create_symlink "$DOTFILES_DIR/.config/mise/config.toml" "$HOME/.config/mise/config.toml"
 
-  # VS Code User settings. The file lives under .config/editors/ rather than
-  # .config/Code/ so a second editor can share it without moving the source.
+  # ── Shared editor config (VS Code and Cursor) ───────────────────────────────
+  # Both editors share the same settings.json, keybindings.json, and snippets/.
+  # Editor-specific keys in settings.json are ignored by the other editor.
+  link_editor_config() {
+    local name="$1" user_dir="$2" cmd="$3"
+    # Only link when the editor is installed or its User dir exists —
+    # otherwise this conjures an empty User dir on every box.
+    if command -v "$cmd" &>/dev/null || [ -d "$user_dir" ]; then
+      ensure_dir "$user_dir"
+      create_symlink "$DOTFILES_DIR/.config/editors/settings.json"    "$user_dir/settings.json"
+      create_symlink "$DOTFILES_DIR/.config/editors/keybindings.json" "$user_dir/keybindings.json"
+      create_symlink "$DOTFILES_DIR/.config/editors/snippets"         "$user_dir/snippets"
+    else
+      info "$name not installed — skipping editor settings link"
+    fi
+  }
+
   if $IS_MACOS; then
-    VSCODE_USER_DIR="$HOME/Library/Application Support/Code/User"
+    link_editor_config "VS Code" "$HOME/Library/Application Support/Code/User" "code"
+    link_editor_config "Cursor"  "$HOME/Library/Application Support/Cursor/User" "cursor"
   else
-    VSCODE_USER_DIR="$HOME/.config/Code/User"
+    link_editor_config "VS Code" "$HOME/.config/Code/User" "code"
+    link_editor_config "Cursor"  "$HOME/.config/Cursor/User" "cursor"
   fi
-  # Only seed the settings link when VS Code is actually on the machine —
-  # otherwise this conjures an empty ~/.config/Code/User on every box.
-  if command -v code &>/dev/null || [ -d "$VSCODE_USER_DIR" ]; then
-    ensure_dir "$VSCODE_USER_DIR"
-    create_symlink "$DOTFILES_DIR/.config/editors/settings.json" "$VSCODE_USER_DIR/settings.json"
-  else
-    info "VS Code not installed — skipping editor settings link"
+
+  # ── Clean up dangling ~/.cursor/ symlinks ────────────────────────────────────
+  # Cursor natively reads ~/.agents/skills and ~/.claude/skills, so ~/.cursor/skills
+  # is not needed. Remove dangling symlinks that point into ~/t-configs (stale
+  # ~/.cursor/skills and ~/.cursor/mcp.json from earlier experiments). Never touch
+  # real files or links that point elsewhere.
+  if [ -d "$HOME/.cursor" ]; then
+    for entry in "$HOME/.cursor/skills" "$HOME/.cursor/mcp.json"; do
+      if [ -L "$entry" ] && [ ! -e "$entry" ]; then
+        # Dangling link — only remove if it points into this repo
+        local target; target="$(readlink "$entry")"
+        case "$target" in
+          *"$DOTFILES_DIR"*|*t-configs*)
+            if $CHECK_ONLY; then
+              warn "dangling: $entry -> $target"
+              LINKS_DRIFT=$((LINKS_DRIFT + 1))
+            else
+              rm "$entry"
+              info "removed dangling repo link: $entry"
+            fi
+            ;;
+        esac
+      fi
+    done
   fi
 
   # ── Omarchy / Hyprland / terminals (desktop-only) ──────────────────────
@@ -967,7 +1001,23 @@ step_claude_plugins() {
 }
 
 # ------------------------------------------
-# 10. Set up machine-specific local overrides
+# 10. Install editor extensions (VS Code and Cursor)
+# ------------------------------------------
+step_editor_extensions() {
+  # Skip if neither editor is installed
+  if ! command -v code &>/dev/null && ! command -v cursor &>/dev/null; then
+    info "Neither VS Code nor Cursor installed — skipping extension sync"
+    return 0
+  fi
+  if $CHECK_ONLY; then
+    "$REPO_DIR/scripts/sync-editor-extensions.sh" --check
+  else
+    "$REPO_DIR/scripts/sync-editor-extensions.sh"
+  fi
+}
+
+# ------------------------------------------
+# 11. Set up machine-specific local overrides
 # ------------------------------------------
 step_local_overrides() {
   LOCAL_FILE="$DOTFILES_DIR/.zshrc-local"
@@ -989,7 +1039,7 @@ step_local_overrides() {
 }
 
 # ------------------------------------------
-# 11. Default apps per file type (macOS)
+# 12. Default apps per file type (macOS)
 # ------------------------------------------
 step_default_apps() {
   $IS_MACOS || { success "not macOS — skipping default apps"; return 0; }
@@ -999,7 +1049,7 @@ step_default_apps() {
 }
 
 # ------------------------------------------
-# 12. Work LaunchAgents (macOS, work machine)
+# 13. Work LaunchAgents (macOS, work machine)
 # ------------------------------------------
 LAUNCH_JOBS=("review-prs|review-prs.js|600|--prune" "receive-reviews|receive-reviews.js|600|" "review-sla|review-sla.js|900|")
 
@@ -1130,7 +1180,7 @@ step_launch_agents() {
 }
 
 # ------------------------------------------
-# 13. Grok (personal machines only)
+# 14. Grok (personal machines only)
 # ------------------------------------------
 step_grok() {
   if is_work_machine; then
@@ -1180,6 +1230,8 @@ if $CHECK_ONLY; then
   echo ""
   step_check_packages
   echo ""
+  step_editor_extensions
+  echo ""
   step_launch_agents
   echo ""
   step_grok
@@ -1207,10 +1259,11 @@ run_step "6. Create symlinks"              step_symlinks
 run_step "7. Set zsh as the login shell"   step_login_shell
 run_step "8. Set up private env vars"      step_env_vars
 run_step "9. Install Claude Code plugins"  step_claude_plugins
-run_step "10. Machine-local overrides"     step_local_overrides
-run_step "11. Default apps per file type"  step_default_apps
-run_step "12. Work LaunchAgents"           step_launch_agents
-run_step "13. Grok config"                 step_grok
+run_step "10. Install editor extensions"   step_editor_extensions
+run_step "11. Machine-local overrides"     step_local_overrides
+run_step "12. Default apps per file type"  step_default_apps
+run_step "13. Work LaunchAgents"           step_launch_agents
+run_step "14. Grok config"                 step_grok
 
 # ------------------------------------------
 # Done!
