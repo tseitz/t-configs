@@ -1,3 +1,6 @@
 # Personal flow log
 
 `date · flow · what happened · project`. One line each; newest last.
+2026-12-17 · neither flow; scout→build→/code-review with security + spec subagents · spec subagent surfaced the pre-cutover legacy placement and the Monarch-sourced held_flat gap worth asking about · seitz-nest
+2026-12-18 · neither (direct + subagent) · handed the 113-test fixture migration to an opus subagent with a no-source-edits rule; it stopped and reported 3 real source bugs instead of papering over them · seitz-nest
+2026-12-19 · cursor/grok agent one-off PR (#152, ingest-x removal) · removal code correct, gate green first try; missed 6 stale refs, invented ADR numbers/claims, broke comment rules — needs AGENTS.md rules + grep-leftovers done-criterion · seitz-nest
