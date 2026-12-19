@@ -1,0 +1,9 @@
+# Microsoft-only extensions — not on Open VSX, so Cursor cannot install them.
+# Cursor's replacements are in extensions.cursor-only.txt.
+
+ms-python.vscode-pylance
+ms-vscode-remote.remote-ssh
+ms-vscode-remote.remote-ssh-edit
+ms-vscode-remote.remote-containers
+ms-vscode-remote.remote-wsl
+ms-vscode.remote-explorer

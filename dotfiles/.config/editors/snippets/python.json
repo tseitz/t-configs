@@ -1,0 +1,12 @@
+{
+  "Doc String": {
+    "prefix": "doc",
+    "body": [
+      "\"\"\"${1:[description]}",
+      "\nArgs:\n",
+      "\t${2:[param1]}: ${3:[param1 type]} - ${4:[param1 description]}",
+      "\"\"\""
+    ],
+    "description": "Function doc string"
+  }
+}

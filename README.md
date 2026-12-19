@@ -74,20 +74,50 @@ nvim ~/t-configs/dotfiles/.zshrc-local
 
 See `dotfiles/.zshrc-local.example` for examples.
 
-## Editor Settings
+## Editor Settings (VS Code and Cursor)
 
-`dotfiles/.config/editors/settings.json` holds the VS Code User settings and is symlinked into place. To pull your current settings into the repo:
+Both VS Code and Cursor share the same config files, symlinked into each editor's User directory when that editor is installed:
+
+| File | Description |
+|------|-------------|
+| `dotfiles/.config/editors/settings.json` | Shared User settings. Editor-specific keys (e.g. `cursor.*`) are ignored by the other editor. |
+| `dotfiles/.config/editors/keybindings.json` | Shared keybindings. Includes Cursor's `cmd+i` (agent) binding — harmless in VS Code. |
+| `dotfiles/.config/editors/snippets/` | 6 language snippet files (`javascript`, `javascriptreact`, `python`, `solidity`, `typescript`, `typescriptreact`). |
+
+To pull your current settings into the repo:
 
 - **macOS:**
   `cp ~/Library/Application\ Support/Code/User/settings.json ~/t-configs/dotfiles/.config/editors/settings.json`
 - **Linux:**
   `cp ~/.config/Code/User/settings.json ~/t-configs/dotfiles/.config/editors/settings.json`
 
-The file sits under `.config/editors/` rather than `.config/Code/` so a second editor can share the same source without moving it — add one `create_symlink` line in `install.sh` pointing at it.
+### Extensions
+
+Shared extension lists live in `dotfiles/.config/editors/`:
+
+| File | Description |
+|------|-------------|
+| `extensions.txt` | Extensions installed in both VS Code and Cursor |
+| `extensions.cursor-skip.txt` | Microsoft-only extensions (not on Open VSX) — skipped in Cursor |
+| `extensions.cursor-only.txt` | Anysphere replacements for the Microsoft-only extensions |
+
+Install missing extensions with:
+
+```bash
+./scripts/sync-editor-extensions.sh           # install missing in both editors
+./scripts/sync-editor-extensions.sh --check   # report missing, change nothing
+./scripts/sync-editor-extensions.sh --cursor-only
+```
+
+The script is add-only: it installs missing extensions but never uninstalls. VS Code gets the full shared list plus the Microsoft-only extensions; Cursor gets the shared list minus the Microsoft-only plus the Anysphere replacements.
 
 ## Agent Skills
 
-Agent skills live in **`dotfiles/.agents/skills/`**, the cross-tool location. `~/.agents` is a symlink to `dotfiles/.agents`, and `~/.claude/skills` is a real directory of per-skill symlinks into it (Claude Code doesn't read `~/.agents/skills` itself). Each skill is a subdirectory with a `SKILL.md`.
+Agent skills live in **`dotfiles/.agents/skills/`**, the cross-tool location. `~/.agents` is a symlink to `dotfiles/.agents`, and `~/.claude/skills` is a real directory of per-skill symlinks into it. Each skill is a subdirectory with a `SKILL.md`.
+
+**Cursor reads skills natively** from both `~/.agents/skills` and `~/.claude/skills`, so no `~/.cursor/skills` link is needed. `install.sh` cleans up dangling `~/.cursor/skills` and `~/.cursor/mcp.json` symlinks that pointed into the repo from earlier experiments (never touching real files).
+
+**Personal-only skills** go in `dotfiles/.agents/skills-personal/` and are linked into `~/.claude/skills` only on personal machines (not work). This keeps personal tools out of the work environment.
 
 **Installing a third-party skill:** the `npx skills` CLI writes into `~/.agents/skills`, i.e. straight into this repo, and creates the Claude link. Then commit `dotfiles/.agents/` (including the tracked `.skill-lock.json`, which lets `npx skills update -g` work on every machine):
 
@@ -122,7 +152,12 @@ The script uses a sparse checkout to fetch only that directory. Run it again wit
 | `dotfiles/.zprofile` | Login-shell PATH (Docker Desktop CLI) |
 | `dotfiles/.hushlogin` | Suppresses macOS "Last login" terminal banner |
 | `dotfiles/.config/nvim/` | Neovim configuration (LazyVim) |
-| `dotfiles/.config/editors/settings.json` | VS Code User settings |
+| `dotfiles/.config/editors/settings.json` | Shared VS Code + Cursor User settings |
+| `dotfiles/.config/editors/keybindings.json` | Shared keybindings |
+| `dotfiles/.config/editors/snippets/` | 6 language snippet files |
+| `dotfiles/.config/editors/extensions.txt` | Shared extension list |
+| `dotfiles/.config/editors/extensions.cursor-skip.txt` | Microsoft-only extensions (skipped in Cursor) |
+| `dotfiles/.config/editors/extensions.cursor-only.txt` | Anysphere replacements for Cursor |
 | `dotfiles/.agents/` | Agent skills (`skills/`, own and third-party) and the tracked `.skill-lock.json`; `~/.agents` links here |
 | `dotfiles/.claude/` | Claude Code config — rules, agents, commands, scripts, output styles, `CLAUDE.md` |
 | `mise.toml` | Default runtimes managed by mise (e.g. Node) |

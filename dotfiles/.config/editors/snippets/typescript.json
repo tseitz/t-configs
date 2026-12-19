@@ -1,0 +1,12 @@
+{
+  "Print to console": {
+    "prefix": "cl",
+    "body": "console.log($1)",
+    "description": "Log output to console"
+  },
+  "Print dir to console": {
+    "prefix": "dir",
+    "body": "console.dir($1)",
+    "description": "Log interactive dir to console"
+  }
+}

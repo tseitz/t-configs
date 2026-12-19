@@ -66,8 +66,23 @@ if (Test-Path $SettingsDest) {
     Write-Host "[ok]   settings.json seeded from settings.base.json (now machine-owned)"
 }
 
-# VS Code User settings
-Link-File (Join-Path $Dotfiles ".config\editors\settings.json") (Join-Path $env:APPDATA "Code\User\settings.json")
+# ── VS Code and Cursor User settings ──────────────────────────────────────────
+# Both editors share settings.json, keybindings.json, and snippets/. Editor-specific
+# keys in settings.json are ignored by the other editor.
+function Link-EditorConfig {
+    param($Name, $UserDir, $Cmd)
+    # Only link when the editor is installed or its User dir exists
+    if ((Get-Command $Cmd -ErrorAction SilentlyContinue) -or (Test-Path $UserDir)) {
+        Link-File (Join-Path $Dotfiles ".config\editors\settings.json")    (Join-Path $UserDir "settings.json")
+        Link-File (Join-Path $Dotfiles ".config\editors\keybindings.json") (Join-Path $UserDir "keybindings.json")
+        Link-Directory (Join-Path $Dotfiles ".config\editors\snippets")    (Join-Path $UserDir "snippets")
+    } else {
+        Write-Host "[info] $Name not installed — skipping editor settings link"
+    }
+}
+
+Link-EditorConfig "VS Code" (Join-Path $env:APPDATA "Code\User") "code"
+Link-EditorConfig "Cursor"  (Join-Path $env:APPDATA "Cursor\User") "cursor"
 
 # Git config. Copied, not linked: git reads it before any of this matters, and the
 # work identity it includes lives outside the repo anyway.
@@ -76,4 +91,5 @@ Write-Host "[ok]   .gitconfig copied to %USERPROFILE%"
 
 Write-Host ""
 Write-Host "Done. The repo settings.json uses Mac paths — set the Python interpreter and"
-Write-Host "workspace paths in VS Code once if they look wrong."
+Write-Host "workspace paths once if they look wrong. Run scripts/sync-editor-extensions.sh"
+Write-Host "from WSL to install missing extensions."

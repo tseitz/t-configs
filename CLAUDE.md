@@ -86,9 +86,18 @@ syncs before editing anything under `~/.claude/`:
   `~/.claude/skills` on a personal machine and removes those links on a work one. Everything in
   `skills/` reaches both. A machine counts as work if it has the marker *or* `~/Code/presentation`,
   so a forgotten marker does not hand it the personal set.
+- **Cursor shares editor config with VS Code and reads skills natively.** Both editors are
+  symlinked to the same `dotfiles/.config/editors/` files: `settings.json`, `keybindings.json`,
+  and `snippets/`. Editor-specific keys (e.g. `cursor.*`) are ignored by the other editor.
+  Cursor reads skills from both `~/.agents/skills` and `~/.claude/skills`, so no
+  `~/.cursor/skills` link is needed. `install.sh` cleans up dangling `~/.cursor/skills` and
+  `~/.cursor/mcp.json` symlinks that pointed into this repo from earlier experiments (never
+  touching real files). Extensions live in `extensions.txt` (shared), `extensions.cursor-skip.txt`
+  (Microsoft-only, skipped in Cursor) and `extensions.cursor-only.txt` (Anysphere replacements).
+  Run `./scripts/sync-editor-extensions.sh` to install missing extensions.
 - **Grok is personal-only and reads the Claude setup live** (CLAUDE.md, skills, plugins, hooks,
   MCP servers), so don't port things to it. Only its exceptions live here: `WANTED` in
-  `scripts/grok-config.js`, merged into `~/.grok/config.toml` by `install.sh` step 13 and checked by
+  `scripts/grok-config.js`, merged into `~/.grok/config.toml` by `install.sh` step 14 and checked by
   `--check`. It blocks named MCP servers; any other server added to Claude reaches Grok too.
   - **Leave Grok's "import Claude settings" prompt alone.** Accepting *or* dismissing it stops Grok
     following `enabledPlugins`.
@@ -123,7 +132,7 @@ syncs before editing anything under `~/.claude/`:
     `.claude/settings.local.json`. Covering work would mean the same declaration copied into
     13 repo roots, most of them team-visible. One `settings.work.json` on the machine axis is
     strictly better, and installing a plugin is "what this machine has" anyway.
-- **Work machines get LaunchAgents** from `install.sh` step 12: `dev.tseitz.review-prs` (every
+- **Work machines get LaunchAgents** from `install.sh` step 13: `dev.tseitz.review-prs` (every
   10 min), `dev.tseitz.receive-reviews` (every 10 min) and `dev.tseitz.review-sla` (every 15
   min), each running its script through `scripts/launchd-run.sh`, logging to
   `~/Library/Logs/<job>.log`. Their health (not loaded, failed last exit, no success in 2×
