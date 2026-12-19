@@ -43,7 +43,6 @@ njpwerner.autodocstring
 oxc.oxc-vscode
 pkief.material-icon-theme
 qwtel.sqlite-viewer
-redhat.java
 redhat.vscode-yaml
 rust-lang.rust-analyzer
 shopify.ruby-lsp
@@ -54,16 +53,6 @@ tombi-toml.tombi
 unifiedjs.vscode-mdx
 usernamehw.errorlens
 vitest.explorer
-vmware.vscode-boot-dev-pack
-vmware.vscode-spring-boot
-vscjava.vscode-gradle
-vscjava.vscode-java-debug
-vscjava.vscode-java-dependency
-vscjava.vscode-java-pack
-vscjava.vscode-java-test
-vscjava.vscode-maven
-vscjava.vscode-spring-boot-dashboard
-vscjava.vscode-spring-initializr
 vscodevim.vim
 wix.vscode-import-cost
 yoavbls.pretty-ts-errors
