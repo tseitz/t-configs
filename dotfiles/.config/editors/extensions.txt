@@ -22,11 +22,9 @@ github.vscode-pull-request-github
 golang.go
 graphql.vscode-graphql-execution
 gruntfuggly.todo-tree
-hashicorp.terraform
 hverlin.mise-vscode
 jackiotyu.git-worktree-manager
 jpoissonnier.vscode-styled-components
-llvm-vs-code-extensions.vscode-clangd
 mechatroner.rainbow-csv
 meganrogge.template-string-converter
 mikestead.dotenv
