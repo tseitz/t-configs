@@ -24,7 +24,6 @@ graphql.vscode-graphql-execution
 gruntfuggly.todo-tree
 hverlin.mise-vscode
 jackiotyu.git-worktree-manager
-jpoissonnier.vscode-styled-components
 mechatroner.rainbow-csv
 meganrogge.template-string-converter
 mikestead.dotenv
