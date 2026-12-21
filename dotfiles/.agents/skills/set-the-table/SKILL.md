@@ -97,3 +97,8 @@ As each decision is settled in the conversation, move it from **Decisions to mak
 **Decided** in the brief, with the date and the reason. Nothing else records it:
 `plan-the-work` takes **Decided** as approved intent and asks about anything still under
 **Decisions to make** before it plans.
+
+A decision that accepts a trade-off future code has to respect (a default the adapter ignores, a
+limit a caller must stay under) also names where it lives after merge: the repo's `CLAUDE.md`, a
+doc, or a check. The PR body is archived at merge, so "document it in the PR" is never the only
+home. Check whether the next planned upgrade removes the trade-off before calling it temporary.

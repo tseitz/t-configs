@@ -15,6 +15,7 @@ A short piece of prose a reviewer reads in under a minute: what changes and why,
 - **Say each thing once.** A point lives in exactly one section.
 - **Anchored to a line? It's an inline PR comment, not body text.** A caveat, a "look at this", a why-not-X.
 - **No process narration.** No "updated after review", no tried-then-reverted, no suite output or pass counts.
+- **A claim resting on data ships the data.** "Prod has three such columns" or "the probe matched" comes with its query and its output (with env and date), so a reviewer checks it instead of trusting it. A summary alone is a claim the reviewer has to re-run.
 - **3–4 bullets per section, max** (a Before / after table is exempt). Small PR → one paragraph, no headings.
 
 ## Shape
