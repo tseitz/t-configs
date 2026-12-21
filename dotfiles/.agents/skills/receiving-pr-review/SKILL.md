@@ -39,9 +39,10 @@ Rules, in order of importance:
    infer that a general remark ("these all look fine") settles the remaining comments —
    confirm before treating one answer as covering several.
 4. **Do not implement anything mid-walkthrough.** Collect decisions; write code at the end
-   (step 6). The one exception is a change so small the user asks for it inline — then do
+   (step 7). The one exception is a change so small the user asks for it inline — then do
    it and continue.
-5. **Only the summary (step 3) and the wrap-up (step 7) may cover multiple comments.**
+5. **Only the summary (step 3), the wrap-up (step 7) and the prevention pass (step 8) may
+   cover multiple comments.**
 
 Anti-pattern — never do this:
 
@@ -221,7 +222,49 @@ Only once the walkthrough is done:
    `package.json`, or `Makefile` rather than assuming a stack.
 4. Use the `commit` skill to commit.
 
-### 8. Final Summary
+### 8. Prevention Pass
+
+Ask of the review: **how could we have caught this before a human had to?** A reviewer's
+attention is the most expensive check there is. Every accepted comment that a machine could
+have raised is a check this repo is missing.
+
+1. **Take the accepted comments**, plus any declined one where the reviewer was misled by the
+   code (that's a navigability gap, not a bad comment). Group them by **root cause**, not by
+   comment: three comments about mocked records are one class.
+2. **For each class, name the earliest gate that could have stopped it**: the type system, the
+   linter, a test, a CI job, a hook, or our own pre-push review (`/code-review`,
+   `team-pr-review`). Read the repo's existing lint config, CI and check scripts first — a rule
+   that exists but is off, unwired or silently broken is the finding, not a new one.
+3. **Route the fix** by "Where the fix lands" in
+   `~/.claude/skills/post-implementation-reflection/SKILL.md`: a check beats review-time
+   standards beats a doc beats CLAUDE.md. A miss by our own agent tooling (a review skill, a
+   global rule) is fixed in `~/t-configs` via the `correct` skill.
+4. **Say "judgment call, nothing to automate" plainly** when that's the answer. Most review
+   comments are taste or domain knowledge; don't manufacture a lint rule for a one-off. Never
+   propose weakening a linter or formatter config.
+
+One message, then stop:
+
+```
+─── Prevention ──────────────────────────────────────
+
+Mocks where real records belong (2 comments: results_controller_spec.rb:137,
+campaign_reports_spec.rb:40)
+  Missed because: nothing flags `allow(Model).to receive(:find)` in request specs.
+  Proposal: rubocop-rspec RSpec/MessageSpies is already installed but disabled
+  in .rubocop.yml — enable it for spec/requests/. Flags 14 existing specs.
+
+Thin wrapper methods (1 comment)
+  Judgment call, nothing to automate.
+
+Do the first now, separately, or skip?
+```
+
+Default to proposing the fix now — never file it as a backlog item or TODO unless the user
+says to defer. A check that flags existing code beyond this PR goes on **its own branch and
+PR**, not into the one under review. Implement whatever's agreed after the final summary.
+
+### 9. Final Summary
 
 ```
 Done.
@@ -235,6 +278,9 @@ Declined (2):
 • publisher_dashboard_control.rb:97 — the two methods differ in scope;
   worth replying on the thread to explain
 • campaign_reports.rb:13 — nit, leaving as-is
+
+Prevention (1 agreed):
+→ enable RSpec/MessageSpies for spec/requests/ — own branch
 
 You still owe a reply on report_serializer.rb:37.
 ```
@@ -265,6 +311,7 @@ balance — if the reviewer is right, say so plainly and move on.
 ## Exit Conditions
 
 **Done:** Every comment presented individually and decided. Agreed changes committed.
+Prevention pass presented and decided.
 
 **Stop early:** User says "that's enough" or "skip the rest." Commit what was agreed, and
 say which comments were never reached.
