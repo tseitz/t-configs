@@ -138,6 +138,7 @@ t_work_context() {
   # Retired keys stay unset here: a long-lived parent (herdr's server) may still export them,
   # and NONESSENTIAL_TRAFFIC at any value, even 0, cuts updates, flags and claude.ai plugins.
   unset CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC FORCE_AUTOUPDATE_PLUGINS
+  export CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1
   if [[ -n "$T_WORK" || -e "$dotfiles_path/.work-machine" ]]; then
     export DISABLE_ERROR_REPORTING=1
     unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE
