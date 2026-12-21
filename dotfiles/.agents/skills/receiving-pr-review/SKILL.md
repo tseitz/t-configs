@@ -231,17 +231,27 @@ have raised is a check this repo is missing.
 1. **Take the accepted comments**, plus any declined one where the reviewer was misled by the
    code (that's a navigability gap, not a bad comment). Group them by **root cause**, not by
    comment: three comments about mocked records are one class.
-2. **For each class, name the earliest gate that could have stopped it**: the type system, the
-   linter, a test, a CI job, a hook, or our own pre-push review (`/code-review`,
+2. **Classify each class before proposing anything.** Every new prose rule is read on every
+   future review, so most misses should add none:
+   - **Execution miss** — a rule or check we already have covers it, and the run didn't apply
+     it. Name the rule. The fix is to how the review ran (a `correct` fix to the review skill),
+     never a second copy of the rule.
+   - **Domain knowledge** — catching it took a fact the reviewer knew about a library, data or
+     system. A prose rule only helps a reviewer who already knows to look; say so. Propose a
+     check only if the fact itself is checkable.
+   - **One-off** — won't recur. Nothing to add.
+   - **Real gap** — nothing we have would have caught it, and it will recur. Only these go on
+     to steps 3–4.
+3. **For each real gap, name the earliest gate that could have stopped it**: the type system,
+   the linter, a test, a CI job, a hook, or our own pre-push review (`/code-review`,
    `team-pr-review`). Read the repo's existing lint config, CI and check scripts first — a rule
    that exists but is off, unwired or silently broken is the finding, not a new one.
-3. **Route the fix** by "Where the fix lands" in
+4. **Route the fix** by "Where the fix lands" in
    `~/.claude/skills/post-implementation-reflection/SKILL.md`: a check beats review-time
    standards beats a doc beats CLAUDE.md. A miss by our own agent tooling (a review skill, a
    global rule) is fixed in `~/t-configs` via the `correct` skill.
-4. **Say "judgment call, nothing to automate" plainly** when that's the answer. Most review
-   comments are taste or domain knowledge; don't manufacture a lint rule for a one-off. Never
-   propose weakening a linter or formatter config.
+5. **Never manufacture a lint rule for taste or a one-off**, and never propose weakening a
+   linter or formatter config.
 
 One message, then stop:
 
@@ -249,13 +259,21 @@ One message, then stop:
 ─── Prevention ──────────────────────────────────────
 
 Mocks where real records belong (2 comments: results_controller_spec.rb:137,
-campaign_reports_spec.rb:40)
+campaign_reports_spec.rb:40) — real gap
   Missed because: nothing flags `allow(Model).to receive(:find)` in request specs.
   Proposal: rubocop-rspec RSpec/MessageSpies is already installed but disabled
   in .rubocop.yml — enable it for spec/requests/. Flags 14 existing specs.
 
-Thin wrapper methods (1 comment)
-  Judgment call, nothing to automate.
+Test named for a round trip it doesn't check (1 comment) — execution miss
+  standards.md "Its name matches its body" covers it; the review didn't
+  apply it. No new rule.
+
+Security group matched `rails`, advisories land on `actionpack` (1 comment)
+  — domain knowledge
+  A rule only helps a reviewer who knows to look. Nothing to add.
+
+Thin wrapper methods (1 comment) — one-off
+  Nothing to add.
 
 Do the first now, separately, or skip?
 ```
