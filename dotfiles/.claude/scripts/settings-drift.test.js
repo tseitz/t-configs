@@ -99,3 +99,43 @@ test('retired keys: every Claude env var .zshrc sets or unsets is listed', () =>
   assert.ok(names.length >= 4, `parsed ${names.join(',')}`);
   for (const n of names) assert.ok(RETIRED_KEYS.includes(`env.${n}`), `env.${n} missing from RETIRED_KEYS`);
 });
+
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
+
+const runDrift = (mode, live) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'settings-drift-'));
+  const target = path.join(dir, 'settings.json');
+  try {
+    fs.writeFileSync(target, JSON.stringify(live));
+    fs.chmodSync(target, 0o600);
+    const { stdout, status } = spawnSync(process.execPath, [path.join(__dirname, 'settings-drift.js'), mode], {
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_SETTINGS_DRIFT_TARGET: target },
+    });
+    return { stdout, status, live: JSON.parse(fs.readFileSync(target, 'utf8')), mode: fs.statSync(target).mode & 0o777 };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+test('modelSettings: a missing model is reported and synced, a local effort is kept', () => {
+  const baseline = readBaseline();
+  const [kept, dropped] = Object.keys(baseline.modelSettings);
+  const live = { ...baseline, modelSettings: { [kept]: { effortLevel: 'local' } } };
+
+  const check = runDrift('--check', live);
+  assert.equal(check.status, 1);
+  assert.match(check.stdout, new RegExp(`modelSettings missing: .*${dropped}`));
+
+  const applied = runDrift('--apply', live);
+  assert.deepEqual(applied.live.modelSettings, { ...baseline.modelSettings, [kept]: { effortLevel: 'local' } });
+});
+
+for (const mode of ['--seed', '--apply']) {
+  test(`${mode} keeps the settings file private`, () => {
+    const result = runDrift(mode, { modelSettings: {} });
+    assert.notDeepEqual(result.live, { modelSettings: {} });
+    assert.equal(result.mode, 0o600);
+  });
+}

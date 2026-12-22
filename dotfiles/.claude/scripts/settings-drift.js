@@ -85,7 +85,7 @@ const ADDITIVE_LISTS = [
 // ("tried it, don't want it"), and a plugin switched off on one machine on
 // purpose must not be switched back on by a sync. So keys are compared and
 // values never are.
-const ADDITIVE_KEYS = ["enabledPlugins", "extraKnownMarketplaces"];
+const ADDITIVE_KEYS = ["enabledPlugins", "extraKnownMarketplaces", "modelSettings"];
 
 // Overridable so --apply can be exercised against a scratch copy. Nothing in
 // normal use sets this; it exists so the write path is testable without
@@ -277,7 +277,9 @@ function applyHookDrift(live, hookDrift) {
  *  settings.json behind -- Claude Code reads this file constantly. */
 function writeLive(live) {
   const tmp = `${LIVE_PATH}.drift-tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(live, null, 2)}\n`);
+  const mode = fs.statSync(LIVE_PATH).mode & 0o777;
+  fs.rmSync(tmp, { force: true });
+  fs.writeFileSync(tmp, `${JSON.stringify(live, null, 2)}\n`, { mode });
   fs.renameSync(tmp, LIVE_PATH);
 }
 
