@@ -57,6 +57,9 @@ function git(dir, ...args) {
 // Local settings that make git start a program. hooksPath and fsmonitor are common and switched off above instead.
 const PROGRAM_KEYS = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|filter\..*\.(clean|smudge|process)|gpg\.(.*\.)?program|gpg\..*command|remote\..*\.(uploadpack|vcs)|protocol\..*|gc\.recentobjectshook|hook\..*|lfs\.(extension|customtransfer)\..*|lfs\.(.*\.)?standalonetransferagent)$/is;
 
+// Local settings that can send a fetch, and the GitHub token with it, through someone else's server.
+const TRANSPORT_KEYS = /^(http\..*|url\..*|remote\..*\.proxy(authmethod)?)$/is;
+
 // Whole values, and only for their own key: git runs the same text differently elsewhere.
 const KNOWN_PROGRAMS = [
   [/^credential\.(.*\.)?helper$/is, ['', '!gh auth git-credential', '!/opt/homebrew/bin/gh auth git-credential', '!/usr/bin/gh auth git-credential']],
@@ -68,14 +71,14 @@ function isKnown(key, value) {
   return KNOWN_PROGRAMS.some(([keys, values]) => keys.test(key) && values.includes(value));
 }
 
-function refusePrograms(dir) {
+function refuseUnsafeConfig(dir) {
   const fields = git(dir, 'config', '--list', '--show-scope', '-z').split('\0');
   const named = fields.flatMap((entry, i) => {
     if (i % 2 === 0 || !['local', 'worktree'].includes(fields[i - 1])) return [];
     const [key, ...value] = entry.split('\n');
-    return PROGRAM_KEYS.test(key) && !isKnown(key, value.join('\n')) ? [key] : [];
+    return (PROGRAM_KEYS.test(key) || TRANSPORT_KEYS.test(key)) && !isKnown(key, value.join('\n')) ? [key] : [];
   });
-  if (named.length) throw new Error(`its own git config can start a program (${some([...new Set(named)])}); look at it by hand`);
+  if (named.length) throw new Error(`its own git config can start a program or redirect a fetch (${some([...new Set(named)])}); look at it by hand`);
 }
 
 function split(text, separator = '\n') {
@@ -263,7 +266,7 @@ function judge(worktree, { prs, processes } = {}) {
   if (!fs.existsSync(wt)) return { state: 'gone', why: 'folder is missing; git worktree prune clears the record' };
   if (!branch) return { state: 'active', why: 'not on a branch' };
   try {
-    refusePrograms(wt);
+    refuseUnsafeConfig(wt);
     const merged = mergedBy(wt, branch, prs);
     if (!merged) return { state: 'active', why: 'not merged' };
     const blocker = blockerOf(worktree);
@@ -354,7 +357,7 @@ function say(status, what, why) {
 
 function fetchError(clone) {
   try {
-    refusePrograms(clone);
+    refuseUnsafeConfig(clone);
     git(clone, 'fetch', '--quiet', '--no-recurse-submodules', '--no-auto-maintenance');
     return null;
   } catch (err) {
@@ -422,4 +425,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { judge, remove, findClones, linkedWorktrees, checkLines, parseArgs, isRebuilt, usersOf, refusePrograms };
+module.exports = { judge, remove, findClones, linkedWorktrees, checkLines, parseArgs, isRebuilt, usersOf, refuseUnsafeConfig };

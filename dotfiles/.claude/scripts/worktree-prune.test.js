@@ -264,6 +264,18 @@ test('a repo whose own config can start a program is never judged', t => {
   assert.ok(!fs.existsSync(ran));
 });
 
+test('a repo whose own config can redirect a fetch is never judged', t => {
+  const f = merged(t);
+  for (const key of ['http.proxy', 'http.sslVerify', 'http.https://github.com.sslVerify', 'http.sslCAInfo', 'remote.origin.proxy', 'url.https://x/.insteadOf']) {
+    sh(f.clone, 'config', key, 'x');
+    const { state, why } = verdictOf(f);
+    assert.strictEqual(state, 'unknown', key);
+    assert.match(why, /redirect a fetch/);
+    sh(f.clone, 'config', '--unset', key);
+  }
+  assert.strictEqual(verdictOf(f).state, 'finished');
+});
+
 test('a file name that is not UTF-8 is unknown, never finished', t => {
   const f = merged(t);
   const entry = Buffer.concat([Buffer.from(`160000 ${sh(f.dir, 'rev-parse', 'HEAD')} 0\tsub`), Buffer.from([0xff, 0x0a])]);
