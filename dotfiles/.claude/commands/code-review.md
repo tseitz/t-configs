@@ -1,58 +1,54 @@
 ---
-description: Security and quality review of local uncommitted changes — run before committing or pushing
-argument-hint: (no arguments)
+description: Fresh-context review of local changes, with a security pass when they cross a trust boundary — run before committing or pushing
+argument-hint: "[commit, range or paths — default: uncommitted changes]"
 ---
 
 # Code Review
 
-Comprehensive review of uncommitted local changes before commit or push.
+> On a work repo, before pushing a branch that will become a PR, use `/team-pr-review` instead.
 
----
+## 1. Pick the diff
 
-## Phase 1 — GATHER
+$ARGUMENTS
 
-```bash
-git diff --name-only HEAD
-```
+Nothing named above → the first of these that isn't empty:
 
-If no changed files, stop: "Nothing to review."
+1. uncommitted changes: `git diff HEAD` **plus untracked files**
+   (`git ls-files --others --exclude-standard`), which `git diff` never shows
+2. unpushed commits: `git diff @{u}...HEAD`
+3. the last commit
 
----
+Say which one you reviewed.
 
-## Phase 2 — REVIEW
+## 2. Dispatch, in parallel
 
-Read each changed file in full. The standards live in `rules/common/coding-style.md` and
-the Review section of `development-workflow.md` — apply them, don't restate them here.
+Give each agent the exact diff command, the untracked paths, and one line on what the change is for.
+Don't tell them what you think of it.
 
-If the diff touches auth, user input, database queries, the file system, external API calls,
-crypto, or payments, hand it to the **security-reviewer** agent as well.
+- **`code-reviewer`**, always. A one-line or docs-only change: read it yourself instead.
+- **`security-reviewer`**, when the diff meets the trigger in the Review section of
+  `development-workflow.md`, however small the diff.
+- **A spec check**, only when a spec exists: a path I passed, a ticket or issue the branch or commits
+  name, or a spec or plan in the plans dir (`execution.md`) or under `docs/` or `specs/`. None → say
+  "no spec". Found → give a subagent the diff and the spec, with this brief:
 
-### Spec — only when one exists
+  > Report (a) what the spec asked for that is missing or partial, (b) behaviour the diff adds that
+  > the spec didn't ask for, (c) what looks implemented but wrong. Quote the spec line for each.
+  > Under 400 words.
 
-Find what the change was meant to do: a path I passed, a ticket or issue the branch or commits
-name, or a spec or plan in the plans dir (`execution.md`) or under `docs/` or `specs/`. None →
-skip this step and say "no spec". Found → give a subagent the diff and the spec, with this brief:
+## 3. Check and report
 
-> Report (a) what the spec asked for that is missing or partial, (b) behaviour the diff adds that
-> the spec didn't ask for, (c) what looks implemented but wrong. Quote the spec line for each.
-> Under 400 words.
+The agents report everything, unsure or not. Filtering is your job: open the code behind each finding,
+drop what is wrong, merge duplicates, and say in one line how many you dropped and why.
 
-Report its findings under their own **Spec** heading, on the same severity scale. Don't merge them
-into the standards findings: code can follow every standard and still build the wrong thing.
-
----
-
-## Phase 3 — REPORT
-
-For each finding: **file:line** (absolute path), what's wrong, and the suggested fix. Use the one
-severity scale:
+For each one left: `file:line` (absolute path), what goes wrong and when, and the fix.
 
 | Severity | Meaning | Action |
 |---|---|---|
-| **blocking** | a secret in the diff, an injection or auth bypass, data loss, an error swallowed so a real failure goes silent | **stop the commit** |
-| **suggestion** | a bug or a real maintainability cost, but nothing dangerous ships | warn, author decides |
+| **blocking** | wrong behaviour, a regression, a security hole, data loss, a leaked secret, a swallowed error | **stop the commit** |
+| **suggestion** | works, but at a real maintainability or test-coverage cost | I decide |
 | **nit** | style or preference | note it once, don't push |
+| **question** | only I can answer it | ask |
 
-Name the concrete consequence for each finding. If you can't, it's a nit or it's nothing.
-
-> On a work repo, before pushing a branch that will become a PR, use `/team-pr-review` instead.
+Put spec findings under their own **Spec** heading, on the same scale: code can follow every standard
+and still build the wrong thing.

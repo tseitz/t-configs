@@ -14,7 +14,7 @@ Plan depth, execution mode, review depth, model and effort all scale with the ta
 risk. A one-line fix gets no design doc, no subagent fleet and no two-stage review.
 
 **Intent unclear → talk it through first**, with an approval gate before code. Trivial change:
-confirm intent in one sentence.
+say what you're doing in one sentence and go.
 
 ## Findings found mid-task — ask, never file
 
@@ -28,9 +28,9 @@ agreed to add one**.
 ## Review
 
 - **`/code-review`** on the diff — one pass for most work.
-- **`security-reviewer` is required** whenever the diff touches auth/authz, user input
-  handling, database queries, file system operations, external API calls, crypto or payments —
-  however small.
+- **`security-reviewer` is required**, however small the diff, when it touches auth/authz, secrets,
+  crypto or payments, or lets untrusted input reach a query, file path, shell command, outbound
+  URL or HTML. A query or file read with no outside input doesn't need it.
 - **Verify before claiming done.** No "done" or "passing" without fresh command output, always.
 - **Findings reach me as blocking / suggestion / nit / question.** Translate agent severities
   on the way out: CRITICAL and HIGH → blocking, MEDIUM → suggestion, LOW → nit. Something only
