@@ -48,7 +48,8 @@ overrides any skill's own directory or `npm install` steps.
 ## Cleanup
 
 A worktree is finished when its branch is merged, not when the session ends: review fixes may
-still need it. Once it merges, run this from outside the worktree:
+still need it. Once it merges, a LaunchAgent on the work machine removes it within hours. To do it
+now, or on any other machine, run this from outside the worktree:
 
 ```bash
 ~/.claude/scripts/worktree-prune.js <path> --yes   # no path: every worktree; no --yes: list only

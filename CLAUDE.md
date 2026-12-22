@@ -133,13 +133,15 @@ syncs before editing anything under `~/.claude/`:
     13 repo roots, most of them team-visible. One `settings.work.json` on the machine axis is
     strictly better, and installing a plugin is "what this machine has" anyway.
 - **Work machines get LaunchAgents** from `install.sh` step 13: `dev.tseitz.review-prs` (every
-  10 min), `dev.tseitz.receive-reviews` (every 10 min) and `dev.tseitz.review-sla` (every 15
-  min), each running its script through `scripts/launchd-run.sh`, logging to
+  10 min), `dev.tseitz.receive-reviews` (every 10 min), `dev.tseitz.review-sla` (every 15
+  min) and `dev.tseitz.worktree-prune` (every 4 hours, removes finished worktrees), each running
+  its script through `scripts/launchd-run.sh`, logging to
   `~/Library/Logs/<job>.log`. Their health (not loaded, failed last exit, no success in 2×
   interval) shows in `./install.sh --check`, so at session start. Run
-  `receive-reviews.js --baseline` once per machine before the first run. `review-sla` is the
-  only job that runs without herdr: its macOS notification (via `osascript`, so Script Editor
-  needs notification permission) is the 4-working-hour review SLA nag, plus unposted pending
+  `receive-reviews.js --baseline` once per machine before the first run. `review-sla` and
+  `worktree-prune` run without herdr. `review-sla`'s macOS notification
+  (via `osascript`, so Script Editor needs notification permission) is the 4-working-hour
+  review SLA nag, plus unposted pending
   reviews. Working hours follow the machine's time zone. A job's first failed run sends a macOS
   notification with its error line; it re-arms after the next success (`~/.local/state/<job>.failed`).
 - When in doubt about whether something syncs, check if the target is a symlink
