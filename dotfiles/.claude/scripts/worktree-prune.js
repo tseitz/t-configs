@@ -30,7 +30,7 @@ const REBUILT_DIRS = new Set([
 ]);
 const REBUILT_FILES = new Set(['.DS_Store', '.eslintcache']);
 const REBUILT_BESIDE = {
-  'package.json': ['dist', 'coverage'],
+  'package.json': ['dist', 'coverage', '.husky/_'],
   Gemfile: ['vendor/bundle', 'app/assets/builds', 'log', 'tmp/cache'],
 };
 
@@ -191,10 +191,14 @@ function onlyHere(wt, clone) {
 
 // Commits made on a detached HEAD are on no branch, and their only record goes with the worktree.
 function strayCommits(wt, branch) {
-  const tips = headLog(wt).flatMap(({ oid, subject }) => {
+  const log = headLog(wt);
+  // A blank first entry is the worktree's creation. Without it the log was trimmed, and a commit made here can look checked out.
+  const whole = log.length > 0 && log[0].subject === '';
+  const onlyVisited = oid => whole && log.filter(e => e.oid === oid).every(e => e.subject === '' || e.subject.startsWith('checkout: '));
+  const tips = log.flatMap(({ oid, subject }) => {
     // Leaving a detached HEAD names its last commit, however that commit was made (rebase, pull, ...).
     const left = subject.match(/^checkout: moving from ([0-9a-f]{40,64}) to /);
-    return [left && left[1], /^(commit|cherry-pick|revert|merge|am|pull)\b/.test(subject) && oid].filter(Boolean);
+    return [left && !onlyVisited(left[1]) && left[1], /^(commit|cherry-pick|revert|merge|am|pull)\b/.test(subject) && oid].filter(Boolean);
   });
   const known = new Set(branchLog(wt, branch).map(e => e.oid));
   // refs/worktree/* goes with the worktree, so it can't vouch for a commit.

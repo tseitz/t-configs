@@ -145,6 +145,39 @@ test('commits made on a detached HEAD block; amended ones do not', t => {
   assert.match(verdictOf(f).why, /commits on no branch/);
 });
 
+test('a commit only checked out here does not block; one rebased here, or a trimmed log, does', t => {
+  const f = merged(t);
+  const main = sh(f.clone, 'rev-parse', 'HEAD');
+  const orphan = sh(f.clone, 'commit-tree', '-p', main, '-m', 'pr head', 'HEAD^{tree}');
+  const wt = path.join(f.root, 'clone.worktrees', 'pr-1');
+  sh(f.clone, 'worktree', 'remove', f.dir);
+  sh(f.clone, 'worktree', 'add', '-q', '--detach', wt, orphan);
+  sh(wt, 'checkout', '-q', '--detach', main);
+  sh(wt, 'checkout', '-q', orphan);
+  sh(wt, 'switch', '-q', '-c', 'work', 'origin/main');
+  commit(wt, 'w.txt');
+  sh(f.clone, 'merge', '-q', '--no-ff', '-m', 'merge work', 'work');
+  sh(f.clone, 'push', '-q', 'origin', 'main');
+  assert.strictEqual(verdictOf(f).state, 'finished');
+
+  const log = path.resolve(wt, sh(wt, 'rev-parse', '--git-path', 'logs/HEAD'));
+  const whole = fs.readFileSync(log, 'utf8');
+  fs.writeFileSync(log, whole.split('\n').slice(1).join('\n'));
+  assert.match(verdictOf(f).why, /commits on no branch/);
+  fs.writeFileSync(log, whole);
+
+  sh(f.clone, 'branch', 'side', 'HEAD~2');
+  sh(wt, 'switch', '-q', 'side');
+  commit(wt, 's.txt');
+  sh(wt, 'switch', '-q', '--detach');
+  sh(wt, 'rebase', '-q', 'origin/main');
+  const rebased = sh(wt, 'rev-parse', 'HEAD');
+  sh(wt, 'switch', '-q', 'work');
+  sh(wt, 'checkout', '-q', rebased);
+  sh(wt, 'switch', '-q', 'work');
+  assert.match(verdictOf(f).why, /commits on no branch/);
+});
+
 test('a detached rebase or pull, and a commit only a per-worktree ref holds, block', t => {
   const f = merged(t);
   sh(f.clone, 'branch', 'side', 'HEAD~');
@@ -301,6 +334,8 @@ test('generic build folders count as rebuilt only beside their manifest', t => {
   put(dir, 'web/package.json', '{}');
   assert.strictEqual(isRebuilt(dir, 'web/dist/a.js'), true);
   assert.strictEqual(isRebuilt(dir, 'dist/a.js'), false);
+  assert.strictEqual(isRebuilt(dir, 'web/.husky/_/pre-commit'), true);
+  assert.strictEqual(isRebuilt(dir, 'web/.husky/pre-commit'), false);
 });
 
 test('findClones finds nested clones and skips linked worktrees', t => {
