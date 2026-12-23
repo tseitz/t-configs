@@ -409,9 +409,9 @@ create_symlink() {
   # hooks/ et al. came to point at nothing). Skipping rather than deleting the
   # call site means re-adding the file to the repo revives the link with no edit.
   if [ ! -e "$src" ]; then
-    warn "not in repo, skipped: ${src#"$DOTFILES_DIR"/}"
     LINKS_ABSENT=$((LINKS_ABSENT + 1))
-    return
+    $VERBOSE && info "not in repo, skipped: ${src#"$DOTFILES_DIR"/}"
+    return 0
   fi
 
   local link_target=""

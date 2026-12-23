@@ -81,9 +81,6 @@ function repoSyncSections(repoDir) {
   return out;
 }
 
-// install.sh warns about these on every run by design; they are not drift.
-const EXPECTED_WARNINGS = [/not in repo, skipped/];
-
 function installCheckSections(repoDir) {
   try {
     return readInstallCheck(repoDir);
@@ -106,7 +103,6 @@ function readInstallCheck(repoDir) {
     .replace(/\x1b\[[0-9;]*m/g, '')
     .split('\n')
     .filter((line) => /^\[(warn|err)\]/.test(line))
-    .filter((line) => !EXPECTED_WARNINGS.some((re) => re.test(line)))
     .map((line) => line.replace(/^\[(warn|err)\]\s*/, ''));
   if (!warnings.length) return [];
   return [{ title: `install.sh --check (${formatAge(age)} ago):\n      ${warnings.join('\n      ')}`, items: [], fix: `${repoDir}/install.sh --check for the full report` }];
