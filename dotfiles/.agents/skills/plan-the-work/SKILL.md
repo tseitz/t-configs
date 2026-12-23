@@ -184,12 +184,18 @@ tier didn't count — a SHORT with extra call sites, a FULL that crosses a bound
 mis-tiered. Go back to Step 1 and redo it at the tier that surprise calls for. Folding a tier
 finding into the lighter plan keeps the wrong ceremony.
 
-Then build, **in this session**, once I approve. This flow keeps the main thread on Opus and
-spends the cheaper model through subagents — run it per `execution.md`. Each
-delegated task runs cold, with only the system prompt, CLAUDE.md and this plan, so anything it
-needs that lives only in this conversation has to be in the doc before you stop.
+**Once I approve, where the build runs depends on the tier:**
 
-SHORT has no task list: build it inline.
+- **SHORT** — build inline, in this session. It has no plan file, so a clear would lose it.
+- **FULL and DEEP** — a fresh session, so the build gets the window that scouting and planning
+  filled. First write my call on each finding, and anything else the build needs that lives only
+  in this conversation, into the plan. Under its title add
+  `Execute per: ~/.claude/skills/plan-the-work/execution.md · Estimate: <id>`; the new session
+  knows only what the plan tells it. Then print `Safe to /clear, then:` with the `execute` line
+  below, and stop. Build here instead when I say so, or when the run is unattended.
+
+Either way the main thread stays on Opus and spends the cheaper model through subagents, per
+`execution.md`. Delegated tasks run cold too, with only the system prompt, CLAUDE.md and this plan.
 
 **Every tier: open a `time-estimate` entry** (that skill's Open section) and put the range in the
 handoff. Rejected plan → drop it.
@@ -199,9 +205,9 @@ print its absolute path and the split:
 
 ```
 Plan: <plans dir>/<slug>.md
-Build: here on approval — delegate <ids>, inline <ids>
+Build: fresh session after approval — delegate <ids>, inline <ids>
 Estimate: <id> — session p50 <n>, p90 <n> (+ ship on work repos)
-Resume elsewhere: execute <plans dir>/<slug>.md
+Start with: execute <plans dir>/<slug>.md
 ```
 
 **Not `/implement`** — that reads a ticket, which this path doesn't produce.

@@ -66,6 +66,8 @@ the plan is missing something — fix the plan. My approval of the plan approves
 
 ## Executing
 
+- **Started in a fresh session?** Append the `time-estimate` touch for the plan's `Estimate:` id
+  first (that skill's Touch section), or this session's time goes uncounted.
 - Work the plan in task order: `inline` yourself, `delegate` dispatched.
 - **Brief** = plan path + task id + its `Files` + scoped verify command; tell it to read the
   plan's Design, Patterns to mirror and Critique first.
