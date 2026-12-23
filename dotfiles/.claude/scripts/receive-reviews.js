@@ -12,7 +12,7 @@
  *   --baseline  mark all current feedback handled and fire nothing — first run, or after state loss
  *   --pr        route this PR now, ignoring state and the debounce
  *
- * Run by launchd every 10 minutes through launchd-run.sh. Needs the herdr socket, outside the
+ * Run by launchd every 5 minutes through launchd-run.sh. Needs the herdr socket, outside the
  * Claude Code sandbox.
  */
 

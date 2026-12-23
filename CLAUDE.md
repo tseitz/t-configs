@@ -133,7 +133,7 @@ syncs before editing anything under `~/.claude/`:
     13 repo roots, most of them team-visible. One `settings.work.json` on the machine axis is
     strictly better, and installing a plugin is "what this machine has" anyway.
 - **Work machines get LaunchAgents** from `install.sh` step 13: `dev.tseitz.review-prs` (every
-  10 min), `dev.tseitz.receive-reviews` (every 10 min), `dev.tseitz.review-sla` (every 15
+  5 min), `dev.tseitz.receive-reviews` (every 5 min), `dev.tseitz.review-sla` (every 15
   min) and `dev.tseitz.worktree-prune` (every 4 hours, removes finished worktrees), each running
   its script through `scripts/launchd-run.sh`, logging to
   `~/Library/Logs/<job>.log`. Their health (not loaded, failed last exit, no success in 2×

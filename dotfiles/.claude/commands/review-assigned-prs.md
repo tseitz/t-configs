@@ -23,7 +23,7 @@ and each new tab can take ~40s to come up.
 - **Exit 3 / "another run in progress"** → a scheduled run holds the lock. Say so and suggest
   retrying in a minute.
 
-On work machines it also runs every 10 min with `--prune` via the LaunchAgent
+On work machines it also runs every 5 min with `--prune` via the LaunchAgent
 `dev.tseitz.review-prs` (log: `~/Library/Logs/review-prs.log`).
 
 Relay the report as-is, then call out anything that needs me: `failed`/`kept`/`skipped` lines, and
