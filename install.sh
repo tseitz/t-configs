@@ -1100,11 +1100,11 @@ check_launch_agent() {
   local plist target="gui/$(id -u)/dev.tseitz.$1" ok="$HOME/.local/state/$1.ok" problems=0
   plist="$(launch_plist_path "$job")"
   if [ ! -f "$plist" ]; then
-    warn "LaunchAgent $job: plist missing ($plist) — run ./install.sh step 12"
+    warn "LaunchAgent $job: plist missing ($plist) — run ./install.sh step 13"
     return 0
   fi
   if [ "$(cat "$plist")" != "$(launch_plist_content "$job" "$script" "$interval" "$args")" ]; then
-    warn "LaunchAgent $job: plist stale — run ./install.sh step 12"; problems=$((problems + 1))
+    warn "LaunchAgent $job: plist stale — run ./install.sh step 13"; problems=$((problems + 1))
   fi
   local printed last
   if ! printed="$(launchctl print "$target" 2>/dev/null)"; then
