@@ -48,7 +48,6 @@ slowed work and would recur; don't log one-off typos. Never put secrets in it.
 - **The Bash tool runs zsh, not bash.** Unquoted `$var` is not word-split (`set -- $p` passes
   one arg), unmatched globs error (`no matches found`), and a word starting `=` expands as a
   command path. Pass args explicitly, quote globs, or wrap the snippet in `bash -c`.
-  `$var:x` applies a history modifier (`$R:rspack.js` → `$R:r` + `spack.js`), so write `${R}:path`.
 - **mise runs in paranoid mode: trust is tied to file content.** Re-trust after editing
   `mise.toml` or switching to a branch that changes it. `mise trust` takes one path per call
   and version files (`Gemfile`, `.ruby-version`) count, so loop:
@@ -69,16 +68,6 @@ slowed work and would recur; don't log one-off typos. Never put secrets in it.
 - **Docker build fails with `additional privileges requested: --allow=fs.read=…`** (Compose
   bake entitlements). Prefix that one command with `BUILDX_BAKE_ENTITLEMENTS_FS=0`;
   `COMPOSE_BAKE=false` no longer helps. Don't export it globally.
-- **`gh api pulls/comments/{id}` 404s for a comment in a pending review.** Read it through
-  `pulls/N/reviews/{review_id}/comments`; edit it with GraphQL `updatePullRequestReviewComment`.
-- **CircleCI goes through the `circleci` CLI** (already authenticated; project comes from the git
-  remote): `circleci run list -B` → `run get <id>` → `job get <job-uuid>` (its Steps table has
-  the `#`) → `job output get <job-uuid> --step-num N --condensed`. Two traps: the job *number* in
-  a `gh pr checks` URL is rejected (UUIDs only), and `-B` prints `No runs found.` on a detached
-  HEAD (review worktrees) — pass `-b <branch>` instead. Step numbers are like `109`, not `1..n`.
-- **Jira goes through `acli` first.** The Atlassian MCP can hang for many minutes with no
-  response; use it only for what `acli` can't do. For project MF, the field rules, `acli` traps
-  and a helper for custom fields are in `~/Code/presentation/docs/reference/jira-ticket-workflow.md`.
 
 ## Clickable file references
 
@@ -89,17 +78,6 @@ when the cwd is a git worktree that isn't an open workspace root folder.
 
 ## Working with t-configs (my dotfiles repo)
 
-My global Claude config is version-controlled in `~/t-configs` and shared across my
-work and personal machines.
-
-- **Symlinked → editing = editing the repo.** This file, plus `~/.claude/{rules,
-  agents,commands,scripts,output-styles}` and `statusline-command.sh`, are
-  symlinks into `~/t-configs/dotfiles/.claude/`. Skills are the exception: they live in
-  `~/t-configs/dotfiles/.agents/skills/` (linked per skill into `~/.claude/skills`). When I say "update my personal
-  claude", "update my global rules/instructions", "add a command/agent/skill", etc.,
-  just edit the file in place — the change lands in the repo automatically. Then commit
-  and push so my other machine picks it up on `git pull`.
-- **`settings.json` is NOT symlinked and does NOT sync.** Shared change → edit
-  `~/t-configs/dotfiles/.claude/settings.base.json`. This-machine-only → `~/.claude/settings.json`.
-- **Read `~/t-configs/CLAUDE.md` before any other config change.** It covers seeding, drift
-  checks, the work overlay, and the work/personal axes.
+My global Claude config lives in `~/t-configs` and is symlinked into `~/.claude`, so editing it in
+place edits the repo. Commit and push so my other machine gets it. `settings.json` is the exception:
+it doesn't sync. **Read `~/t-configs/CLAUDE.md` before any config change.**

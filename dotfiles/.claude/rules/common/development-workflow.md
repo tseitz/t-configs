@@ -49,21 +49,13 @@ agreed to add one**.
 
 ## Which skill for which job
 
-Inside a `/pstack:poteto-mode` run, its playbooks pick. Otherwise:
+Inside a `/pstack:poteto-mode` run, its playbooks pick. Otherwise a skill's own description decides,
+except where several overlap:
 
-| Job | Skill |
-|---|---|
-| Test-first, or a regression test | `tdd` |
-| A hard bug or a perf regression | `mattpocock-skills:diagnosing-bugs` |
-| Explain code, a change or a subsystem | `teach`; one half only: `/pstack:how`, `/pstack:why` |
-| Learn a new topic over many sessions | `/learn` |
-| Review my diff | `/code-review` |
-| Break a diff, keeping only findings a run proves | `/pstack:interrogate` |
-| What else a change could break | `/pstack:blast-radius` |
-| A rule keeps getting broken | `correct` |
-| Stress-test a plan by questioning me | `mattpocock-skills:grilling` |
-| A throwaway prototype | `mattpocock-skills:prototype` |
-| Research outside sources | `mattpocock-skills:research` |
+- **Explain code, a change or a subsystem** → `teach`; one half only: `/pstack:how`, `/pstack:why`.
+  A new topic over many sessions → `/learn`.
+- **Review my diff** → `/code-review`. Only findings a run proves → `/pstack:interrogate`. What else
+  the change could break → `/pstack:blast-radius`.
 
 ## Where work happens
 

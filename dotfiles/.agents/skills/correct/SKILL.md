@@ -30,6 +30,6 @@ Upstream: `~/.claude/plugins/marketplaces/cursor-plugins/harness/pstack/claude-c
 - **Prove it.** Each hook or check gets a `node:test` file beside it, with the real past
   mistake as a case that it must block. A permissions entry can't be tested here: say so.
 - **New settings entries reach this machine** through `./install.sh --sync-lists`. Run it.
-- **The rule table** lives in `~/t-configs/CLAUDE.md` under "Rules and what enforces them".
+- **The rule table** lives in `~/t-configs/docs/claude-config.md` under "Rules and what enforces them".
   Update it in the same commit. A rule whose row says "prose" and that broke again is a repeat:
   move it up a level now.

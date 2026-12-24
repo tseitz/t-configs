@@ -38,3 +38,16 @@ blocks both.
 Single pstack skills are tools here (`/pstack:interrogate`, `/pstack:blast-radius`,
 `/pstack:how`, `/pstack:why`). `/pstack:poteto-mode` is not the flow here: its PR, shipping,
 autopilot and babysit playbooks open ready PRs, merge, and rebase.
+
+## Tool traps
+
+- **CircleCI goes through the `circleci` CLI** (already authenticated; project comes from the git
+  remote): `circleci run list -B` → `run get <id>` → `job get <job-uuid>` (its Steps table has
+  the `#`) → `job output get <job-uuid> --step-num N --condensed`. Two traps: the job *number* in
+  a `gh pr checks` URL is rejected (UUIDs only), and `-B` prints `No runs found.` on a detached
+  HEAD (review worktrees) — pass `-b <branch>` instead. Step numbers are like `109`, not `1..n`.
+- **Jira goes through `acli` first.** The Atlassian MCP can hang for many minutes with no
+  response; use it only for what `acli` can't do. For project MF, the field rules, `acli` traps
+  and a helper for custom fields are in `~/Code/presentation/docs/reference/jira-ticket-workflow.md`.
+- **`gh api pulls/comments/{id}` 404s for a comment in a pending review.** Read it through
+  `pulls/N/reviews/{review_id}/comments`; edit it with GraphQL `updatePullRequestReviewComment`.
